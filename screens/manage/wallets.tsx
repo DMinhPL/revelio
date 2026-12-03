@@ -67,7 +67,7 @@ export async function ManageWallets() {
   );
 }
 
-function WalletForm({ w }: { w?: WalletRow }) {
+export function WalletForm({ w }: { w?: WalletRow }) {
   return (
     <ActionForm className="wallet-form" action={saveWallet} reset={!w} submitLabel={w ? 'Save wallet' : 'Add wallet'} confirm={w ? 'Save? Type, spendable and limit change Liquid / Spending power / Net worth.' : undefined}>
       {w && <input type="hidden" name="id" value={w.id} />}

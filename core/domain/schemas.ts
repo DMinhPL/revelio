@@ -183,6 +183,22 @@ export const reconcileSchema = z.object({
   confirm: checkbox,
 });
 
+export const reconcileWalletSchema = z.object({
+  walletId: id,
+  reconciledOn: isoDate,
+  realBalance: money,
+  note: optText(300),
+  confirm: checkbox,
+});
+
+export const archiveWalletSchema = z.object({
+  id,
+  resolution: z.enum(['move', 'writeOff']).optional(),
+  moveToWalletId: optId,
+}).refine((value) => value.resolution !== 'move' || !!value.moveToWalletId, {
+  message: 'Choose the wallet receiving this balance', path: ['moveToWalletId'],
+});
+
 // ---------------------------------------------------------------- auth
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),

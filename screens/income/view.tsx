@@ -13,10 +13,13 @@ import { formatVnd } from '@/core/domain/format';
 import { monthParam } from '@/core/domain/dates';
 import { toBig } from '@/core/domain/money';
 import { MoneyInput } from '@/components/forms/money-input';
+import type { Paged } from '@/core/domain/pagination';
+import type { SearchParams } from '@/core/domain/params';
+import { Pagination } from '@/components/layout/pagination';
 
 type Props = {
   year: number; today: string; byWallet: IncomeCell[]; byCategory: IncomeCell[]; overview: MonthOverview[];
-  list: LedgerRow[]; wallets: WalletOption[]; categories: CategoryOption[];
+  list: Paged<LedgerRow>; wallets: WalletOption[]; categories: CategoryOption[]; searchParams: SearchParams;
 };
 
 export function IncomeView(p: Props) {
@@ -72,10 +75,11 @@ export function IncomeView(p: Props) {
 
       <Section className="income__transactions" title="Income transactions">
         <div className="income__txn-list divide-y divide-divider/60">
-          {p.list.map((t) => (
+          {p.list.rows.map((t) => (
             <TxnRow key={t.id} t={t} className="income__txn" actions={<ActionButton action={voidTransaction} fields={{ id: t.id, reason: 'Voided from income' }} label="Void" variant="danger" confirm="Void this income?" />} />
           ))}
         </div>
+        <Pagination paged={p.list} params={p.searchParams} anchor="income-transactions" />
       </Section>
     </Page>
   );

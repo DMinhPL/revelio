@@ -1,5 +1,6 @@
 import 'server-only';
 import { one, rows, sql } from '@/core/db';
+import { toPaged, type PageRequest, type Paged } from '@/core/domain/pagination';
 
 export type Summary = {
   wallets_total: string; liquid: string; credit_available: string;
@@ -81,4 +82,14 @@ export function getReconciliations() {
            r.correction, r.adjustment_txn_id, r.note
     FROM card_reconciliations r JOIN wallets w ON w.id = r.wallet_id
     ORDER BY r.reconciled_on DESC, r.id DESC`);
+}
+
+export async function getReconciliationsPage(page: PageRequest): Promise<Paged<Reconciliation>> {
+  const result = await rows<Reconciliation & { total_count: string }>(sql`
+    SELECT r.id, w.short_name AS wallet, r.reconciled_on, r.statement_available, r.computed_outstanding,
+           r.correction, r.adjustment_txn_id, r.note, count(*) OVER () AS total_count
+    FROM card_reconciliations r JOIN wallets w ON w.id = r.wallet_id
+    ORDER BY r.reconciled_on DESC, r.id DESC
+    LIMIT ${page.pageSize} OFFSET ${page.offset}`);
+  return toPaged(result.map(({ total_count, ...row }) => { void total_count; return row; }), Number(result[0]?.total_count ?? 0), page);
 }

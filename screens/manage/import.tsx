@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBatch, getBatches, type BatchDetail } from '@/core/queries/imports';
+import { getBatch, getBatchesPage, type BatchDetail } from '@/core/queries/imports';
 import { getCategoryOptions, getWalletOptions, type CategoryOption, type WalletOption } from '@/core/queries/catalog';
 import { commitImport, previewImport, resolveImport, undoImport } from '@/core/actions/import';
 import { Page } from '@/components/layout/page';
@@ -9,11 +9,13 @@ import { Field, Select } from '@/components/forms/fields';
 import { formatVnd } from '@/core/domain/format';
 import { sp, type SearchParams } from '@/core/domain/params';
 import { toBig } from '@/core/domain/money';
+import { paginateArray, parsePage } from '@/core/domain/pagination';
+import { Pagination } from '@/components/layout/pagination';
 
 export async function ManageImport({ searchParams }: { searchParams: SearchParams }) {
   const batchId = Number(sp(searchParams, 'batch')) || null;
   const [batches, batch, wallets, categories] = await Promise.all([
-    getBatches(),
+    getBatchesPage(parsePage(searchParams)),
     batchId ? getBatch(batchId) : Promise.resolve(undefined),
     getWalletOptions(),
     getCategoryOptions(),
@@ -40,14 +42,14 @@ export async function ManageImport({ searchParams }: { searchParams: SearchParam
         </div>
       </Section>
 
-      {batch && <BatchPreview batch={batch} wallets={wallets} categories={categories} />}
+      {batch && <BatchPreview batch={batch} wallets={wallets} categories={categories} searchParams={searchParams} />}
 
       <Section className="manage-import__history" title="History">
-        {batches.length ? (
+        {batches.rows.length ? (
           <table className="manage-import__batch-table tbl">
             <thead><tr><th>#</th><th>File</th><th>Year</th><th>Mode</th><th>Status</th><th className="r">New</th><th className="r">Updated</th><th className="r">Skipped</th><th>Uploaded</th><th></th></tr></thead>
             <tbody>
-              {batches.map((b) => (
+              {batches.rows.map((b) => (
                 <tr key={b.id} className={b.id === batchId ? 'manage-import__batch-row manage-import__batch-row--selected bg-primary/5' : 'manage-import__batch-row'}>
                   <td className="manage-import__batch-id"><Link className="manage-import__batch-link text-primary" href={`/manage/import?batch=${b.id}`}>{b.id}</Link></td>
                   <td className="manage-import__batch-file">{b.file_name}</td><td className="manage-import__batch-year">{b.year}</td><td className="manage-import__batch-mode text-[13px]">{b.mode}</td>
@@ -60,6 +62,7 @@ export async function ManageImport({ searchParams }: { searchParams: SearchParam
             </tbody>
           </table>
         ) : <Empty className="manage-import__history-empty">No imports yet.</Empty>}
+        <Pagination paged={batches} params={searchParams} anchor="history" />
       </Section>
     </Page>
   );
@@ -70,13 +73,14 @@ function StatusPill({ s }: { s: string }) {
   return <span className={`import-status import-status--${s} rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase ${cls[s] ?? ''}`}>{s}</span>;
 }
 
-function BatchPreview({ batch, wallets, categories }: { batch: BatchDetail; wallets: WalletOption[]; categories: CategoryOption[] }) {
+function BatchPreview({ batch, wallets, categories, searchParams }: { batch: BatchDetail; wallets: WalletOption[]; categories: CategoryOption[]; searchParams: SearchParams }) {
   const st = batch.reconciliation;
   if (!st) return <Section className="batch-preview batch-preview--empty" title={`Batch ${batch.id}`}><Empty className="batch-preview__empty">No preview data.</Empty></Section>;
   const unknown = st.unknownWallets.length + st.unknownCategories.length;
   const diffs = st.items.filter((i) => toBig(i.diff) !== 0n);
   const isPreview = batch.status === 'preview';
   const shown = batch.status === 'committed' && st.after ? st.after : st.items;
+  const warnings = paginateArray(batch.warnings, parsePage(searchParams, 'wpage'));
 
   return (
     <Section className={`batch-preview batch-preview--${batch.status}`} title={`Batch ${batch.id} — ${batch.file_name} (${batch.year})`} actions={<StatusPill s={batch.status} />}>
@@ -97,7 +101,8 @@ function BatchPreview({ batch, wallets, categories }: { batch: BatchDetail; wall
       {batch.warnings.length > 0 && (
         <details className="batch-preview__warnings mb-6">
           <summary className="batch-preview__warnings-toggle cursor-pointer text-[14px] font-semibold">Warnings ({batch.warnings.length})</summary>
-          <ul className="batch-preview__warning-list mt-2 list-disc space-y-1 pl-5 text-[13px] text-ink-2/80">{batch.warnings.map((w, i) => <li key={i} className="batch-preview__warning">{w}</li>)}</ul>
+          <ul className="batch-preview__warning-list mt-2 list-disc space-y-1 pl-5 text-[13px] text-ink-2/80">{warnings.rows.map((w, i) => <li key={i} className="batch-preview__warning">{w}</li>)}</ul>
+          <Pagination paged={warnings} params={searchParams} paramKey="wpage" anchor="warnings" />
         </details>
       )}
 

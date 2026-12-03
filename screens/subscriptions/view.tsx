@@ -24,13 +24,12 @@ export function SubscriptionsView({ today, subs, wallets, categories }: { today:
       <PageHeader className="subscriptions__header" title="Subscriptions" subtitle={`${active.length} active · ${formatVnd(sumBig(active.map((s) => s.amount)))} per month`} />
       <Section className="subscriptions__services" title="Services">
         <table className="subscriptions__table tbl">
-          <thead><tr><th>Service</th><th className="r">Monthly price</th><th>Billing day</th><th>Next billing</th><th>Wallet</th><th>Account</th><th>This month</th><th></th></tr></thead>
+          <thead><tr><th>Service</th><th className="r">Monthly price</th><th>Next billing</th><th>Wallet</th><th>Account</th><th>This month</th><th></th></tr></thead>
           <tbody>
             {subs.map((s) => (
               <tr key={s.id} className={`subscriptions__row ${s.active ? '' : 'subscriptions__row--inactive opacity-50'} ${s.paid_this_month ? 'subscriptions__row--paid' : ''}`}>
                 <td className="subscriptions__service font-medium">{s.service}<div className="subscriptions__category text-[11px] text-ink-2/60">{s.category}</div></td>
                 <td className="subscriptions__price r">{formatVnd(s.amount)}</td>
-                <td className="subscriptions__billing-day">{s.billing_day}</td>
                 <td className="subscriptions__next-billing text-[13px]">{s.active ? formatDate(nextBilling(today, s.billing_day)) : '—'}</td>
                 <td className="subscriptions__wallet text-[13px]">{s.wallet ?? '—'}</td>
                 <td className="subscriptions__account text-[13px]">{s.account_label}</td>
@@ -58,7 +57,7 @@ export function SubscriptionsView({ today, subs, wallets, categories }: { today:
                 </td>
               </tr>
             ))}
-            <tr className="subscriptions__total total"><td>Monthly total (active)</td><td className="r">{formatVnd(sumBig(active.map((s) => s.amount)))}</td><td colSpan={6} /></tr>
+            <tr className="subscriptions__total total"><td>Monthly total (active)</td><td className="r">{formatVnd(sumBig(active.map((s) => s.amount)))}</td><td colSpan={5} /></tr>
           </tbody>
         </table>
       </Section>

@@ -9,10 +9,13 @@ import { ActionButton, ActionForm } from '@/components/forms/action-form';
 import { Field, Select } from '@/components/forms/fields';
 import { formatDate, formatVnd } from '@/core/domain/format';
 import { MoneyInput } from '@/components/forms/money-input';
+import type { Paged } from '@/core/domain/pagination';
+import type { SearchParams } from '@/core/domain/params';
+import { Pagination } from '@/components/layout/pagination';
 
 type Props = {
-  year: number; today: string; transfers: TransferRow[]; unpaired: LedgerRow[]; adjustments: LedgerRow[];
-  wallets: WalletOption[]; categories: CategoryOption[];
+  year: number; today: string; transfers: Paged<TransferRow>; unpaired: Paged<LedgerRow>; adjustments: Paged<LedgerRow>;
+  wallets: WalletOption[]; categories: CategoryOption[]; searchParams: SearchParams;
 };
 
 export function TransfersView(p: Props) {
@@ -35,8 +38,8 @@ export function TransfersView(p: Props) {
         </div>
       </Section>
 
-      {p.unpaired.length > 0 && (
-        <Section className="transfers__unpaired" title={`Unpaired import legs (${p.unpaired.length})`}>
+      {p.unpaired.total > 0 && (
+        <Section className="transfers__unpaired" title={`Unpaired import legs (${p.unpaired.total})`}>
           <p className="transfers__unpaired-hint mb-3 text-[13px] text-ink-2/70">
             Savings or card rows from the workbook with no matching opposite row. They are held as adjustments (balances are right, spending is not affected).
             Pair each with the wallet on the other side — e.g. VCB → <b>VCB Saving</b>, which was missing from the sheet&apos;s Payment list — or mark it as real spending/income.
@@ -44,7 +47,7 @@ export function TransfersView(p: Props) {
           <table className="transfers__unpaired-table tbl">
             <thead><tr><th>Date</th><th>Description</th><th>Wallet</th><th className="r">Amount</th><th>Resolve</th></tr></thead>
             <tbody>
-              {p.unpaired.map((t) => (
+              {p.unpaired.rows.map((t) => (
                 <tr key={t.id} className="transfers__unpaired-row">
                   <td className="transfers__unpaired-date whitespace-nowrap">{formatDate(t.txn_date)}</td>
                   <td className="transfers__unpaired-description">{t.description}<div className="transfers__unpaired-category text-[11px] text-ink-2/60">{t.category}</div></td>
@@ -63,15 +66,17 @@ export function TransfersView(p: Props) {
               ))}
             </tbody>
           </table>
+          <Pagination paged={p.unpaired} params={p.searchParams} paramKey="upage" anchor="unpaired" />
         </Section>
       )}
 
       <Section className="transfers__list" title={`Transfers ${p.year}`}>
-        {p.transfers.length ? (
+        {p.transfers.total ? (
+          <>
           <table className="transfers__table tbl">
             <thead><tr><th>Date</th><th>Type</th><th>From → To</th><th>Description</th><th className="r">Amount</th><th></th></tr></thead>
             <tbody>
-              {p.transfers.map((t) => (
+              {p.transfers.rows.map((t) => (
                 <tr key={t.group_id} className={t.voided ? 'transfers__row transfers__row--voided opacity-45' : 'transfers__row'}>
                   <td className="transfers__date whitespace-nowrap">{formatDate(t.txn_date)}</td>
                   <td className="transfers__type"><TypeBadge type={t.txn_type} /></td>
@@ -89,6 +94,8 @@ export function TransfersView(p: Props) {
               ))}
             </tbody>
           </table>
+          <Pagination paged={p.transfers} params={p.searchParams} paramKey="tpage" anchor="transfers" />
+          </>
         ) : (
           <Empty className="transfers__empty">No transfers in {p.year}.</Empty>
         )}
@@ -96,11 +103,12 @@ export function TransfersView(p: Props) {
 
       <Section className="transfers__adjustments" title="Adjustments">
         <p className="transfers__adjustments-hint mb-3 text-[13px] text-ink-2/70">Explicit, dated corrections — hidden constants carried from the sheet, statement reconciliations, opening debt. They change balances but are not cash flow. Immutable: void and re-create to change.</p>
-        {p.adjustments.length ? (
+        {p.adjustments.total ? (
+          <>
           <table className="transfers__adjustments-table tbl">
             <thead><tr><th>Date</th><th>Wallet</th><th>Description / note</th><th className="r">Amount</th><th></th></tr></thead>
             <tbody>
-              {p.adjustments.map((t) => (
+              {p.adjustments.rows.map((t) => (
                 <tr key={t.id} className="transfers__adjustment-row">
                   <td className="transfers__adjustment-date whitespace-nowrap">{formatDate(t.txn_date)}</td>
                   <td className="transfers__adjustment-wallet">{t.wallet}</td>
@@ -111,6 +119,8 @@ export function TransfersView(p: Props) {
               ))}
             </tbody>
           </table>
+          <Pagination paged={p.adjustments} params={p.searchParams} paramKey="apage" anchor="adjustments" />
+          </>
         ) : (
           <Empty className="transfers__adjustments-empty">No adjustments.</Empty>
         )}

@@ -3,7 +3,7 @@
 import { dateOnly, exec, one, sql } from '@/core/db';
 import { ActionError, createAction } from './_create-action';
 import {
-  budgetSchema, copyBudgetsSchema, idSchema, markPaidSchema, openingSchema, reconcileSchema, subscriptionSchema, yearSchema,
+  budgetSchema, copyBudgetsSchema, idSchema, markPaidSchema, openingSchema, reconcileSchema, reconcileWalletSchema, subscriptionSchema, yearSchema,
 } from '@/core/domain/schemas';
 import { parts } from '@/core/domain/dates';
 
@@ -159,3 +159,30 @@ export const reconcileCard = createAction(reconcileSchema, async (input, { tx })
   });
   return { preview: false, computed: String(computed), target: String(target), correction: String(correction) };
 }, { message: (r) => (r.preview ? 'Preview ready' : 'Reconciled') });
+
+/** Reconcile a non-card wallet to the amount shown by the bank or e-wallet. */
+export const reconcileWallet = createAction(reconcileWalletSchema, async (input, { tx }) => {
+  const year = parts(input.reconciledOn).year;
+  const wallet = await one<{ name: string; wallet_type: string; archived_at: string | null; balance: string }>(sql`
+    SELECT w.name, w.wallet_type, w.archived_at, b.balance
+    FROM wallets w
+    JOIN fn_wallet_balances(${year}, ${input.reconciledOn}::date) b ON b.wallet_id = w.id
+    WHERE w.id = ${input.walletId}`, tx);
+  if (!wallet || wallet.archived_at) throw new ActionError('Wallet not found or archived');
+  if (wallet.wallet_type === 'credit_card') throw new ActionError('Credit cards use statement reconciliation');
+  const computed = BigInt(wallet.balance);
+  const difference = input.realBalance - computed;
+  if (!input.confirm) return { preview: true, computed: String(computed), target: String(input.realBalance), correction: String(difference) };
+  let adjustmentTxnId: bigint | null = null;
+  if (difference !== 0n) {
+    const row = await tx.transaction.create({
+      data: {
+        txnDate: dateOnly(input.reconciledOn), description: `Balance reconciliation — ${wallet.name}`,
+        note: input.note || `Real balance ${input.realBalance.toLocaleString('vi-VN')} ₫ (app showed ${computed.toLocaleString('vi-VN')} ₫)`,
+        walletId: input.walletId, amount: difference, txnType: 'adjustment', source: 'manual',
+      }, select: { id: true },
+    });
+    adjustmentTxnId = row.id;
+  }
+  return { preview: false, computed: String(computed), target: String(input.realBalance), correction: String(difference), adjustmentTxnId: adjustmentTxnId ? Number(adjustmentTxnId) : null };
+}, { message: (r) => (r.preview ? 'Preview ready' : 'Wallet reconciled') });

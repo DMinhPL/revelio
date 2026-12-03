@@ -3,7 +3,7 @@
 import { dateOnly, exec, one, sql } from '@/core/db';
 import { ActionError, createAction } from './_create-action';
 import {
-  aliasSchema, categorySchema, groupSchema, idSchema, mergeSchema, removeAliasSchema, walletSchema,
+  aliasSchema, archiveWalletSchema, categorySchema, groupSchema, idSchema, mergeSchema, removeAliasSchema, walletSchema,
 } from '@/core/domain/schemas';
 
 // ------------------------------------------------------------------ groups
@@ -112,7 +112,28 @@ export const saveWallet = createAction(
   { message: 'Wallet saved' },
 );
 
-export const archiveWallet = createAction(idSchema, async ({ id }, { tx }) => {
+export const archiveWallet = createAction(archiveWalletSchema, async ({ id, resolution, moveToWalletId }, { tx }) => {
+  const wallet = await one<{ name: string; wallet_type: string; balance: string }>(sql`
+    SELECT w.name, w.wallet_type, fn_wallet_current_balance(w.id) AS balance FROM wallets w WHERE w.id = ${id}`, tx);
+  if (!wallet) throw new ActionError('Wallet not found');
+  if (wallet.wallet_type === 'credit_card') throw new ActionError('Archive a card only after its balance is zero');
+  const balance = BigInt(wallet.balance);
+  if (balance !== 0n && !resolution) throw new ActionError('Choose how to empty this wallet before archiving');
+  const date = await one<{ today: string }>(sql`SELECT today_vn()::text AS today`, tx);
+  if (balance !== 0n && resolution === 'move') {
+    if (!moveToWalletId || moveToWalletId === id) throw new ActionError('Choose a different destination wallet');
+    const target = await one<{ archived_at: string | null }>(sql`SELECT archived_at FROM wallets WHERE id = ${moveToWalletId}`, tx);
+    if (!target || target.archived_at) throw new ActionError('Destination wallet not found or archived');
+    const seq = await one<{ seq: number }>(sql`SELECT coalesce(max(seq), 0)::int + 1 AS seq FROM transactions WHERE txn_date = ${date?.today}::date`, tx);
+    const group = crypto.randomUUID();
+    await tx.transaction.createMany({ data: [
+      { txnDate: dateOnly(date!.today), seq: seq!.seq, description: `Archive balance — ${wallet.name}`, note: 'Moved before archive', walletId: id, amount: -balance, txnType: 'transfer', transferGroupId: group, source: 'manual' },
+      { txnDate: dateOnly(date!.today), seq: seq!.seq + 1, description: `Archive balance — ${wallet.name}`, note: 'Moved before archive', walletId: moveToWalletId, amount: balance, txnType: 'transfer', transferGroupId: group, source: 'manual' },
+    ] });
+  }
+  if (balance !== 0n && resolution === 'writeOff') {
+    await tx.transaction.create({ data: { txnDate: dateOnly(date!.today), description: `Balance write-off — ${wallet.name}`, note: 'Written off before archive', walletId: id, amount: -balance, txnType: 'adjustment', source: 'manual' } });
+  }
   await tx.wallet.update({ where: { id }, data: { archivedAt: new Date() } });
   return { id };
 }, { message: 'Wallet archived' });

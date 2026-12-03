@@ -1,9 +1,10 @@
 import { getIncomeByCategory, getIncomeByWallet, getMonthlyOverview } from '@/core/queries/reports';
-import { getLedger } from '@/core/queries/transactions';
+import { getLedgerPage } from '@/core/queries/transactions';
 import { getCategoryOptions, getWalletOptions } from '@/core/queries/catalog';
 import { parseYearParam, todayVN } from '@/core/domain/dates';
 import { sp, type SearchParams } from '@/core/domain/params';
 import { IncomeView } from './view';
+import { parsePage } from '@/core/domain/pagination';
 
 export async function IncomeContainer({ searchParams }: { searchParams: SearchParams }) {
   const year = parseYearParam(sp(searchParams, 'year'));
@@ -11,7 +12,7 @@ export async function IncomeContainer({ searchParams }: { searchParams: SearchPa
     getIncomeByWallet(year),
     getIncomeByCategory(year),
     getMonthlyOverview(year),
-    getLedger({ from: `${year}-01-01`, to: `${year}-12-31`, types: ['income'], limit: 200 }),
+    getLedgerPage({ from: `${year}-01-01`, to: `${year}-12-31`, types: ['income'] }, parsePage(searchParams)),
     getWalletOptions(),
     getCategoryOptions(),
   ]);
@@ -25,6 +26,7 @@ export async function IncomeContainer({ searchParams }: { searchParams: SearchPa
       list={list}
       wallets={wallets}
       categories={categories.filter((c) => c.flow === 'income')}
+      searchParams={searchParams}
     />
   );
 }

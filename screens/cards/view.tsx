@@ -10,8 +10,11 @@ import { Field, Select } from '@/components/forms/fields';
 import { formatDate, formatVnd } from '@/core/domain/format';
 import { sumBig, toBig } from '@/core/domain/money';
 import { ReconcileForm } from './components/reconcile-form';
+import type { Paged } from '@/core/domain/pagination';
+import type { SearchParams } from '@/core/domain/params';
+import { Pagination } from '@/components/layout/pagination';
 
-export function CardsView({ year, today, cards, tracker, recons }: { year: number; today: string; cards: CardStatus[]; tracker: CardMonth[]; recons: Reconciliation[] }) {
+export function CardsView({ year, today, cards, tracker, recons, searchParams }: { year: number; today: string; cards: CardStatus[]; tracker: CardMonth[]; recons: Paged<Reconciliation>; searchParams: SearchParams }) {
   const byCard = new Map<number, { wallet: string; charges: MatrixRow; payments: MatrixRow }>();
   for (const t of tracker) {
     const e = byCard.get(t.wallet_id) ?? byCard.set(t.wallet_id, {
@@ -71,11 +74,12 @@ export function CardsView({ year, today, cards, tracker, recons }: { year: numbe
       </Section>
 
       <Section className="cards__history" title="Reconciliation history">
-        {recons.length ? (
+        {recons.total ? (
+          <>
           <table className="cards__history-table tbl">
             <thead><tr><th>Date</th><th>Card</th><th className="r">Statement available</th><th className="r">App outstanding before</th><th className="r">Correction</th><th>Note</th></tr></thead>
             <tbody>
-              {recons.map((r) => (
+              {recons.rows.map((r) => (
                 <tr key={r.id} className="cards__history-row">
                   <td className="cards__history-date">{formatDate(r.reconciled_on)}</td><td className="cards__history-card">{r.wallet}</td>
                   <td className="cards__history-statement r">{formatVnd(r.statement_available)}</td>
@@ -86,6 +90,8 @@ export function CardsView({ year, today, cards, tracker, recons }: { year: numbe
               ))}
             </tbody>
           </table>
+          <Pagination paged={recons} params={searchParams} paramKey="rpage" anchor="reconciliation-history" />
+          </>
         ) : <Empty className="cards__history-empty">No statement reconciliations yet.</Empty>}
       </Section>
     </Page>

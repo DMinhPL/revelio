@@ -1,4 +1,9 @@
+"use client";
+
 import Link from 'next/link';
+import { Eye, EyeOff } from 'lucide-react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
+import clsx from 'clsx';
 import type { CardStatus, Checklist, Summary, WalletBalance } from '@/core/queries/summary';
 import type { DaySpend, GroupSpend, MonthOverview } from '@/core/queries/reports';
 import type { LedgerRow } from '@/core/queries/transactions';
@@ -6,13 +11,15 @@ import type { BudgetVsActual } from '@/core/queries/budgets';
 import type { SubscriptionRow } from '@/core/queries/catalog';
 import { Page } from '@/components/layout/page';
 import { Empty, PageHeader, Section } from '@/components/layout/page-header';
-import { Amount, Kpi, ProgressBar } from '@/components/finance/amount';
-import { TxnRow } from '@/components/finance/txn-row';
+import { Amount as BaseAmount, CategoryIcon, ProgressBar, TypeBadge } from '@/components/finance/amount';
+import { Button } from '@/components/ui';
 import { DailyBars } from '@/components/charts/daily-bars';
 import { formatDate, formatPct, formatVnd } from '@/core/domain/format';
 import { MONTHS_LONG, daysInMonth, isoDate, parts } from '@/core/domain/dates';
 import { savingsRate } from '@/core/domain/calc';
 import { sumBig, toBig } from '@/core/domain/money';
+import type { MoneyLike } from '@/core/domain/money';
+import { MONEY_HIDDEN_CHANGED_EVENT, MONEY_HIDDEN_STORAGE_KEY } from './constants';
 
 type Props = {
   today: string; year: number; month: number; summary: Summary; wallets: WalletBalance[]; cards: CardStatus[];
@@ -20,7 +27,70 @@ type Props = {
   subscriptions: SubscriptionRow[]; checklist: Checklist;
 };
 
+const MoneyHiddenContext = createContext(false);
+
+function subscribeMoneyHidden(onStoreChange: () => void) {
+  window.addEventListener('storage', onStoreChange);
+  window.addEventListener(MONEY_HIDDEN_CHANGED_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener('storage', onStoreChange);
+    window.removeEventListener(MONEY_HIDDEN_CHANGED_EVENT, onStoreChange);
+  };
+}
+
+function readMoneyHidden() {
+  try {
+    return localStorage.getItem(MONEY_HIDDEN_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function readServerMoneyHidden() {
+  return false;
+}
+
+function Amount({ value, tone = 'flow', className }: { value: MoneyLike; tone?: 'flow' | 'plain' | 'debt'; className?: string }) {
+  const hidden = useContext(MoneyHiddenContext);
+  return hidden
+    ? <span className={clsx('amount num whitespace-nowrap', className)}>***</span>
+    : <BaseAmount value={value} tone={tone} className={className} />;
+}
+
+function Kpi({ label, value, hint, tone = 'plain', className }: { label: string; value: MoneyLike; hint?: React.ReactNode; tone?: 'plain' | 'debt'; className?: string }) {
+  const hidden = useContext(MoneyHiddenContext);
+  return <div className={clsx('kpi rounded-card bg-surface-muted p-4', className)}>
+    <div className="kpi__label label-sm">{label}</div>
+    <div className="kpi__value mt-1 text-[22px] font-semibold text-heading"><Amount value={value} tone={tone} /></div>
+    {hint && <div className="kpi__hint mt-1 text-[12px] text-ink-2/70">{hidden ? '***' : hint}</div>}
+  </div>;
+}
+
+function TxnRow({ t, className }: { t: LedgerRow; className?: string }) {
+  return <div className={clsx('txn-row', `txn-row--${t.txn_type.replace('_', '-')}`, t.voided_at && 'txn-row--voided opacity-45', 'flex items-center gap-4 py-3', className)}>
+    <CategoryIcon color={t.group_color} label={t.category ?? t.txn_type} />
+    <div className="txn-row__body min-w-0 flex-1">
+      <div className={clsx('txn-row__title flex items-center gap-2 truncate text-[15px] font-medium text-ink', t.voided_at && 'line-through')}>
+        <span className="txn-row__description truncate">{t.description || t.category || '—'}</span>
+        {t.note && <span title={t.note} className="txn-row__note cursor-help text-[12px] text-ink-2/50">✎</span>}
+        {t.txn_type !== 'expense' && t.txn_type !== 'income' && <TypeBadge type={t.txn_type} />}
+      </div>
+      <div className="txn-row__meta truncate text-[13px] text-ink-2/50">{[formatDate(t.txn_date), t.category, t.wallet].filter(Boolean).join(' • ')}</div>
+    </div>
+    <div className="txn-row__amount text-right text-[15px] font-semibold"><Amount value={t.amount} /></div>
+  </div>;
+}
+
 export function DashboardView(p: Props) {
+  const moneyHidden = useSyncExternalStore(subscribeMoneyHidden, readMoneyHidden, readServerMoneyHidden);
+  const setMoneyHidden = (hidden: boolean) => {
+    try {
+      localStorage.setItem(MONEY_HIDDEN_STORAGE_KEY, String(hidden));
+    } catch {
+      // Keep the current page responsive when browser storage is unavailable.
+    }
+    window.dispatchEvent(new Event(MONEY_HIDDEN_CHANGED_EVENT));
+  };
   const spentToday = p.daily.find((d) => d.txn_date === p.today)?.spending ?? '0';
   const thisMonth = p.overview.find((o) => o.month === p.month);
   const spentMonth = toBig(thisMonth?.spending);
@@ -30,7 +100,15 @@ export function DashboardView(p: Props) {
 
   return (
     <Page className="dashboard" aside={<Aside {...p} />}>
+      <MoneyHiddenContext.Provider value={moneyHidden}>
+      <div className={moneyHidden ? 'dashboard__privacy dashboard__privacy--hidden' : 'dashboard__privacy'}>
       <PageHeader title="Dashboard" subtitle={`${formatDate(p.today)} · ${MONTHS_LONG[p.month - 1]} ${p.year}`} actions={<Link href="/expenses" className="dashboard__add-link btn btn-primary">+ Add transaction</Link>} />
+
+      <div className="dashboard__privacy-control mb-4 flex justify-end">
+        <Button type="button" variant="ghost" size="sm" className="dashboard__privacy-toggle" aria-pressed={moneyHidden} aria-label={moneyHidden ? 'Show money values' : 'Hide money values'} title={moneyHidden ? 'Show money values' : 'Hide money values'} onClick={() => setMoneyHidden(!moneyHidden)}>
+          {moneyHidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
+        </Button>
+      </div>
 
       {!p.checklist.has_data && <SetupWizard />}
 
@@ -49,15 +127,15 @@ export function DashboardView(p: Props) {
       </div>
 
       <Section className="dashboard__wallets" title="Wallets">
-        <div className="dashboard__wallet-list flex gap-3 overflow-x-auto pb-1">
+        <div className="dashboard__wallet-list grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {spendingWallets.map((w) => (
-            <Link key={w.wallet_id} href={`/wallets?wallet=${w.wallet_id}`} className="dashboard__wallet-card min-w-[150px] rounded-card bg-surface-muted px-4 py-3 hover:bg-surface-card">
+            <Link key={w.wallet_id} href={`/wallets?wallet=${w.wallet_id}`} className="dashboard__wallet-card min-w-0 rounded-card bg-surface-muted px-4 py-3 hover:bg-surface-card">
               <div className="dashboard__wallet-name text-[12px] font-medium text-ink-2/70">{w.short_name}</div>
               <div className="dashboard__wallet-balance text-[16px] font-semibold"><Amount value={w.balance} tone="plain" /></div>
             </Link>
           ))}
           {p.cards.map((c) => (
-            <Link key={c.wallet_id} href="/cards" className="dashboard__wallet-card dashboard__wallet-card--credit min-w-[150px] rounded-card bg-surface-muted px-4 py-3 hover:bg-surface-card">
+            <Link key={c.wallet_id} href="/cards" className="dashboard__wallet-card dashboard__wallet-card--credit min-w-0 rounded-card bg-surface-muted px-4 py-3 hover:bg-surface-card">
               <div className="dashboard__wallet-name text-[12px] font-medium text-ink-2/70">{c.short_name} available</div>
               <div className="dashboard__wallet-balance text-[16px] font-semibold"><Amount value={c.available} tone="plain" /></div>
             </Link>
@@ -79,17 +157,21 @@ export function DashboardView(p: Props) {
           <Empty className="dashboard__recent-empty">No transactions yet. Add one on the Expenses page, or import your workbook.</Empty>
         )}
       </Section>
+      </div>
+      </MoneyHiddenContext.Provider>
     </Page>
   );
 }
 
 function DailyBurn({ daily, today }: { daily: DaySpend[]; today: string }) {
+  const hidden = useContext(MoneyHiddenContext);
   const { year, month, day } = parts(today);
   const elapsed = daily.filter((d) => d.txn_date <= today);
   const total = sumBig(elapsed.map((d) => d.spending));
   if (!elapsed.length || total === 0n) return null;
   const perDay = total / BigInt(Math.max(day, 1));
   const projected = perDay * BigInt(daysInMonth(year, month));
+  if (hidden) return <p className="dashboard__daily-burn mt-2 text-[13px] text-ink-2/70">Average <b className="dashboard__burn-per-day num">***</b>/day · projected month-end <b className="dashboard__burn-projected num">***</b></p>;
   return (
     <p className="dashboard__daily-burn mt-2 text-[13px] text-ink-2/70">
       Average <b className="dashboard__burn-per-day num">{formatVnd(perDay)}</b>/day · projected month-end <b className="dashboard__burn-projected num">{formatVnd(projected)}</b>
@@ -150,7 +232,10 @@ function Aside(p: Props) {
       </div>
 
       <div className="dashboard__bills">
-        <h2 className="dashboard__aside-title mb-3 text-[19px] font-semibold text-heading">Upcoming bills</h2>
+        <div className="dashboard__bills-header mb-3 flex items-center justify-between gap-2">
+          <h2 className="dashboard__aside-title text-[19px] font-semibold text-heading">Upcoming bills</h2>
+          <Link href="/subscriptions" className="dashboard__bills-edit btn btn-ghost btn-sm">Edit</Link>
+        </div>
         {upcoming.length ? (
           <ul className="dashboard__bill-list flex flex-col gap-2 text-[14px]">
             {upcoming.map((s) => (
