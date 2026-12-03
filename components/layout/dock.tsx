@@ -99,8 +99,15 @@ function DockIcon({ icon: Icon, tile }: { icon: NavLink['icon']; tile: string })
 function DockLink({ item, active }: { item: NavLink; active: boolean }) {
   return (
     <div data-dock-item className={clsx('dock__item', active && 'dock__item--active')}>
-      <span className="dock__label" aria-hidden>{item.label}</span>
-      <Link href={item.href} className="dock__tile" aria-label={item.label} aria-current={active ? 'page' : undefined}>
+      <span className="dock__label" aria-hidden>
+        {item.label}
+      </span>
+      <Link
+        href={item.href}
+        className="dock__tile"
+        aria-label={item.label}
+        aria-current={active ? 'page' : undefined}
+      >
         <DockIcon icon={item.icon} tile={item.tile} />
       </Link>
       <span className="dock__indicator" aria-hidden />
@@ -108,12 +115,33 @@ function DockLink({ item, active }: { item: NavLink; active: boolean }) {
   );
 }
 
-function DockStack({ stack, path, open, onToggle, onClose }: { stack: NavStack; path: string; open: boolean; onToggle: () => void; onClose: () => void }) {
+function DockStack({
+  stack,
+  path,
+  open,
+  onToggle,
+  onClose,
+}: {
+  stack: NavStack;
+  path: string;
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+}) {
   const id = useId();
   const active = stack.items.some((i) => isActive(path, i.href));
   return (
-    <div data-dock-item className={clsx('dock__item dock__item--stack', active && 'dock__item--active', open && 'dock__item--open')}>
-      <span className="dock__label" aria-hidden>{stack.label}</span>
+    <div
+      data-dock-item
+      className={clsx(
+        'dock__item dock__item--stack',
+        active && 'dock__item--active',
+        open && 'dock__item--open',
+      )}
+    >
+      <span className="dock__label" aria-hidden>
+        {stack.label}
+      </span>
       {open && (
         <div id={id} className="dock-stack glass glass-refract">
           <div className="dock-stack__title">{stack.label}</div>
@@ -139,7 +167,14 @@ function DockStack({ stack, path, open, onToggle, onClose }: { stack: NavStack; 
           </ul>
         </div>
       )}
-      <button type="button" className="dock__tile" aria-label={stack.label} aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
+      <button
+        type="button"
+        className="dock__tile"
+        aria-label={stack.label}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={onToggle}
+      >
         <DockIcon icon={stack.icon} tile={stack.tile} />
       </button>
       <span className="dock__indicator" aria-hidden />

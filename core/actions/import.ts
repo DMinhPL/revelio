@@ -13,10 +13,14 @@ export const previewImport = createAction(
   z.object({
     file: z.instanceof(File, { message: 'Choose an .xlsx file' }),
     mode: z.enum(['merge', 'replace_months']).default('merge'),
-    year: z.preprocess((v) => (v === '' ? undefined : v), z.coerce.number().int().min(2000).max(2100).optional()),
+    year: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.coerce.number().int().min(2000).max(2100).optional(),
+    ),
   }),
   async ({ file, mode, year }, { tx }) => {
-    if (!file.name.toLowerCase().endsWith('.xlsx')) throw new ActionError('Only .xlsx workbooks are supported');
+    if (!file.name.toLowerCase().endsWith('.xlsx'))
+      throw new ActionError('Only .xlsx workbooks are supported');
     if (file.size > MAX_BYTES) throw new ActionError('File is larger than 5 MB');
     const buf = new Uint8Array(await file.arrayBuffer());
     let parsed;
@@ -27,8 +31,15 @@ export const previewImport = createAction(
     }
     const y = year ?? parsed.year;
     if (!y) throw new ActionError('Could not detect the year: pick it in the form');
-    if (!parsed.rows.length) throw new ActionError('No transactions found (expected sheets named like "📅 Jan")');
-    const batchId = await stage(tx, { fileName: file.name, sha: sha256(buf), parsed, year: y, mode });
+    if (!parsed.rows.length)
+      throw new ActionError('No transactions found (expected sheets named like "📅 Jan")');
+    const batchId = await stage(tx, {
+      fileName: file.name,
+      sha: sha256(buf),
+      parsed,
+      year: y,
+      mode,
+    });
     await preview(tx, batchId);
     return { batchId };
   },
@@ -56,7 +67,10 @@ export const resolveImport = createAction(
       if (id) categories[l] = id;
     });
     const state = await preview(tx, input.batchId, { wallets, categories });
-    return { batchId: input.batchId, unknown: state.unknownWallets.length + state.unknownCategories.length };
+    return {
+      batchId: input.batchId,
+      unknown: state.unknownWallets.length + state.unknownCategories.length,
+    };
   },
   { message: 'Preview refreshed', revalidate: false },
 );
@@ -82,7 +96,10 @@ export const commitImport = createAction(
       throw e;
     }
   },
-  { message: (r) => `Imported: ${r.new} new, ${r.updated} updated, ${r.adjustments} reconciliation adjustment(s)` },
+  {
+    message: (r) =>
+      `Imported: ${r.new} new, ${r.updated} updated, ${r.adjustments} reconciliation adjustment(s)`,
+  },
 );
 
 export const undoImport = createAction(

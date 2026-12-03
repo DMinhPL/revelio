@@ -6,8 +6,22 @@ import { createHash, randomUUID } from 'node:crypto';
 import { isoDate } from '@/core/domain/dates';
 import type { ParsedRow, RawCard, RawOpening } from './types';
 
-export type CatWallet = { id: number; code: string; name: string; short_name: string; wallet_type: string; credit_limit: string | null };
-export type CatCategory = { id: number; code: string; name: string; name_vi: string | null; default_type: string; flow: string };
+export type CatWallet = {
+  id: number;
+  code: string;
+  name: string;
+  short_name: string;
+  wallet_type: string;
+  credit_limit: string | null;
+};
+export type CatCategory = {
+  id: number;
+  code: string;
+  name: string;
+  name_vi: string | null;
+  default_type: string;
+  flow: string;
+};
 export type Catalog = {
   wallets: CatWallet[];
   walletAliases: { alias: string; wallet_id: number }[];
@@ -36,8 +50,21 @@ export type PlannedTxn = {
 export type Plan = {
   txns: PlannedTxn[];
   openings: { walletId: number; amount: bigint; label: string }[];
-  walletChecks: { walletId: number; code: string; label: string; sheetBalance: bigint; hints: string[] }[];
-  cardChecks: { walletId: number; code: string; label: string; limit: bigint | null; outstanding: bigint | null; hints: string[] }[];
+  walletChecks: {
+    walletId: number;
+    code: string;
+    label: string;
+    sheetBalance: bigint;
+    hints: string[];
+  }[];
+  cardChecks: {
+    walletId: number;
+    code: string;
+    label: string;
+    limit: bigint | null;
+    outstanding: bigint | null;
+    hints: string[];
+  }[];
   unknownWallets: string[];
   unknownCategories: string[];
   warnings: string[];
@@ -51,7 +78,8 @@ export const norm = (s: string) => s.normalize('NFC').trim().toLowerCase().repla
 export function makeResolver(cat: Catalog, res: Resolutions) {
   const wallets = new Map<string, CatWallet>();
   const byId = new Map(cat.wallets.map((w) => [w.id, w]));
-  for (const w of cat.wallets) for (const k of [w.name, w.code, w.short_name]) wallets.set(norm(k), w);
+  for (const w of cat.wallets)
+    for (const k of [w.name, w.code, w.short_name]) wallets.set(norm(k), w);
   for (const a of cat.walletAliases) {
     const w = byId.get(a.wallet_id);
     if (w) wallets.set(norm(a.alias), w);
@@ -63,7 +91,8 @@ export function makeResolver(cat: Catalog, res: Resolutions) {
 
   const cats = new Map<string, CatCategory>();
   const catById = new Map(cat.categories.map((c) => [c.id, c]));
-  for (const c of cat.categories) for (const k of [c.name, c.code, c.name_vi ?? '']) if (k) cats.set(norm(k), c);
+  for (const c of cat.categories)
+    for (const k of [c.name, c.code, c.name_vi ?? '']) if (k) cats.set(norm(k), c);
   for (const a of cat.categoryAliases) {
     const c = catById.get(a.category_id);
     if (c) cats.set(norm(a.alias), c);
@@ -85,7 +114,9 @@ export function importKey(parts: (string | number)[]): string {
   return createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 32);
 }
 
-const dayNumber = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000;
+const dayNumber = (iso: string) =>
+  Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) /
+  86_400_000;
 
 type Norm = PlannedTxn & { walletType: string; cat: CatCategory | null };
 
@@ -128,11 +159,24 @@ export function buildPlan(rows: StagedRow[], cat: Catalog, res: Resolutions, yea
       }
       const amount = BigInt(raw.amount);
       const day = Number(raw.date.slice(8, 10));
-      const key = uniqueKey(importKey([year, raw.month, day, raw.seq, w.code, raw.amount, norm(raw.description)]));
+      const key = uniqueKey(
+        importKey([year, raw.month, day, raw.seq, w.code, raw.amount, norm(raw.description)]),
+      );
       norms.push({
-        importRowId: row.id, key, txnDate: raw.date, seq: raw.seq, description: raw.description,
-        note: raw.note ?? null, walletId: w.id, walletCode: w.code, walletType: w.wallet_type,
-        categoryId: c?.id ?? null, cat: c, amount, txnType: 'expense', pairKey: null,
+        importRowId: row.id,
+        key,
+        txnDate: raw.date,
+        seq: raw.seq,
+        description: raw.description,
+        note: raw.note ?? null,
+        walletId: w.id,
+        walletCode: w.code,
+        walletType: w.wallet_type,
+        categoryId: c?.id ?? null,
+        cat: c,
+        amount,
+        txnType: 'expense',
+        pairKey: null,
       });
     } else if (raw.kind === 'income') {
       const w = r.wallet(raw.label);
@@ -143,7 +187,9 @@ export function buildPlan(rows: StagedRow[], cat: Catalog, res: Resolutions, yea
       }
       const amount = BigInt(raw.amount);
       if (amount <= 0n) {
-        warnings.push(`${row.sheet}: income ${raw.label} ${raw.month}/${year} is not positive, skipped`);
+        warnings.push(
+          `${row.sheet}: income ${raw.label} ${raw.month}/${year} is not positive, skipped`,
+        );
         continue;
       }
       const c = r.categoryByCode(/freelance/i.test(raw.note ?? '') ? 'freelance' : 'salary');
@@ -154,8 +200,14 @@ export function buildPlan(rows: StagedRow[], cat: Catalog, res: Resolutions, yea
         seq: 0,
         description: raw.note ? `Income — ${raw.note}` : `Income received — ${w.short_name}`,
         note: raw.note ?? null,
-        walletId: w.id, walletCode: w.code, walletType: w.wallet_type,
-        categoryId: c?.id ?? null, cat: c, amount, txnType: 'income', pairKey: null,
+        walletId: w.id,
+        walletCode: w.code,
+        walletType: w.wallet_type,
+        categoryId: c?.id ?? null,
+        cat: c,
+        amount,
+        txnType: 'income',
+        pairKey: null,
       });
     } else if (raw.kind === 'opening') {
       const w = r.wallet((raw as RawOpening).label);
@@ -165,7 +217,13 @@ export function buildPlan(rows: StagedRow[], cat: Catalog, res: Resolutions, yea
       }
       openings.push({ walletId: w.id, amount: BigInt(raw.opening), label: raw.label });
       if (raw.sheetBalance !== null) {
-        walletChecks.push({ walletId: w.id, code: w.code, label: w.short_name, sheetBalance: BigInt(raw.sheetBalance), hints: raw.hints });
+        walletChecks.push({
+          walletId: w.id,
+          code: w.code,
+          label: w.short_name,
+          sheetBalance: BigInt(raw.sheetBalance),
+          hints: raw.hints,
+        });
       }
     } else if (raw.kind === 'card') {
       const w = r.wallet((raw as RawCard).label);
@@ -174,7 +232,9 @@ export function buildPlan(rows: StagedRow[], cat: Catalog, res: Resolutions, yea
         continue;
       }
       cardChecks.push({
-        walletId: w.id, code: w.code, label: w.short_name,
+        walletId: w.id,
+        code: w.code,
+        label: w.short_name,
         limit: raw.limit === null ? null : BigInt(raw.limit),
         outstanding: raw.outstanding === null ? null : BigInt(raw.outstanding),
         hints: raw.hints,
@@ -185,7 +245,9 @@ export function buildPlan(rows: StagedRow[], cat: Catalog, res: Resolutions, yea
   const typed = inferTypes(norms, r, warnings);
   return {
     txns: typed,
-    openings, walletChecks, cardChecks,
+    openings,
+    walletChecks,
+    cardChecks,
     unknownWallets: [...unknownWallets].sort(),
     unknownCategories: [...unknownCategories].sort(),
     warnings,
@@ -202,19 +264,28 @@ export function buildPlan(rows: StagedRow[], cat: Catalog, res: Resolutions, yea
  * - Unpaired transfer legs become adjustments noted "Unpaired …" so they don't count
  *   as spending; the Transfers page lets you pair or reclassify them.
  */
-export function inferTypes(rows: Norm[], r: ReturnType<typeof makeResolver>, warnings: string[]): PlannedTxn[] {
+export function inferTypes(
+  rows: Norm[],
+  r: ReturnType<typeof makeResolver>,
+  warnings: string[],
+): PlannedTxn[] {
   const isCandidate = (x: Norm) =>
     x.txnType !== 'income' &&
-    (x.cat?.default_type === 'transfer' || x.cat?.code === 'credit' || (x.walletType === 'credit_card' && x.amount > 0n && !x.cat));
+    (x.cat?.default_type === 'transfer' ||
+      x.cat?.code === 'credit' ||
+      (x.walletType === 'credit_card' && x.amount > 0n && !x.cat));
 
-  const cands = rows.filter(isCandidate).sort((a, b) => a.txnDate.localeCompare(b.txnDate) || a.seq - b.seq);
+  const cands = rows
+    .filter(isCandidate)
+    .sort((a, b) => a.txnDate.localeCompare(b.txnDate) || a.seq - b.seq);
   const paired = new Set<Norm>();
   for (const n of cands) {
     if (n.amount >= 0n || paired.has(n)) continue;
     let best: Norm | null = null;
     let bestDist = Infinity;
     for (const p of cands) {
-      if (p.amount <= 0n || paired.has(p) || p.amount !== -n.amount || p.walletId === n.walletId) continue;
+      if (p.amount <= 0n || paired.has(p) || p.amount !== -n.amount || p.walletId === n.walletId)
+        continue;
       const dist = Math.abs(dayNumber(p.txnDate) - dayNumber(n.txnDate));
       if (dist <= 7 && dist < bestDist) {
         best = p;
@@ -223,7 +294,10 @@ export function inferTypes(rows: Norm[], r: ReturnType<typeof makeResolver>, war
     }
     if (best) {
       paired.add(n).add(best);
-      const type: TxnType = n.walletType === 'credit_card' || best.walletType === 'credit_card' ? 'card_payment' : 'transfer';
+      const type: TxnType =
+        n.walletType === 'credit_card' || best.walletType === 'credit_card'
+          ? 'card_payment'
+          : 'transfer';
       const pairKey = randomUUID();
       n.txnType = best.txnType = type;
       n.pairKey = best.pairKey = pairKey;
@@ -234,7 +308,9 @@ export function inferTypes(rows: Norm[], r: ReturnType<typeof makeResolver>, war
   let uncategorised = 0;
   for (const x of rows) {
     if (paired.has(x) || x.txnType === 'income') continue;
-    const transferLike = x.cat?.default_type === 'transfer' || (x.walletType === 'credit_card' && x.amount > 0n && !x.cat);
+    const transferLike =
+      x.cat?.default_type === 'transfer' ||
+      (x.walletType === 'credit_card' && x.amount > 0n && !x.cat);
     if (transferLike) {
       x.txnType = 'adjustment';
       const what = x.cat ? x.cat.name : 'card payment';
@@ -256,8 +332,14 @@ export function inferTypes(rows: Norm[], r: ReturnType<typeof makeResolver>, war
       if (x.amount > 0n) refunds++;
     }
   }
-  if (refunds) warnings.push(`${refunds} positive rows on expense categories were kept as refunds (they reduce spending)`);
-  if (uncategorised) warnings.push(`${uncategorised} rows had no category: expenses → "Ambiguous cost", income → "Other Income"`);
+  if (refunds)
+    warnings.push(
+      `${refunds} positive rows on expense categories were kept as refunds (they reduce spending)`,
+    );
+  if (uncategorised)
+    warnings.push(
+      `${uncategorised} rows had no category: expenses → "Ambiguous cost", income → "Other Income"`,
+    );
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return rows.map(({ walletType, cat, ...t }) => t);

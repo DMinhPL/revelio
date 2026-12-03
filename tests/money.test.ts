@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoneyTyping, formatMoneyValue, parseMoneyInput, signed, toBig } from '@/core/domain/money';
+import {
+  formatMoneyTyping,
+  formatMoneyValue,
+  parseMoneyInput,
+  signed,
+  toBig,
+} from '@/core/domain/money';
 import { formatVnd } from '@/core/domain/format';
 import { money } from '@/core/domain/schemas';
 
@@ -16,7 +22,9 @@ describe('parseMoneyInput', () => {
     ['+200000', 200_000n],
   ])('%s → %s', (input, expected) => expect(parseMoneyInput(input)).toBe(expected));
 
-  it.each(['12.5', 'abc', '', '1.2345k', '1.23.4'])('rejects %s', (input) => expect(parseMoneyInput(input)).toBeNull());
+  it.each(['12.5', 'abc', '', '1.2345k', '1.23.4'])('rejects %s', (input) =>
+    expect(parseMoneyInput(input)).toBeNull(),
+  );
 });
 
 describe('money input formatting', () => {

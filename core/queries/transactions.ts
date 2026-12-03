@@ -3,11 +3,26 @@ import { one, rows, sql, type Sql } from '@/core/db';
 import { toPaged, type PageRequest, type Paged } from '@/core/domain/pagination';
 
 export type LedgerRow = {
-  id: number; txn_date: string; seq: number; description: string; note: string | null; amount: string;
-  txn_type: string; wallet_id: number; wallet: string; wallet_type: string;
-  category_id: number | null; category: string | null; category_color: string | null;
-  group_code: string | null; group_color: string | null; transfer_group_id: string | null;
-  source: string; voided_at: string | null; void_reason: string | null; nature: string | null;
+  id: number;
+  txn_date: string;
+  seq: number;
+  description: string;
+  note: string | null;
+  amount: string;
+  txn_type: string;
+  wallet_id: number;
+  wallet: string;
+  wallet_type: string;
+  category_id: number | null;
+  category: string | null;
+  category_color: string | null;
+  group_code: string | null;
+  group_color: string | null;
+  transfer_group_id: string | null;
+  source: string;
+  voided_at: string | null;
+  void_reason: string | null;
+  nature: string | null;
 };
 
 export type LedgerFilter = {
@@ -55,7 +70,10 @@ export function getLedger(f: LedgerFilter) {
 type Counted<T> = T & { total_count: string };
 
 /** Additive paged variant: keep getLedger stable for its existing callers. */
-export async function getLedgerPage(f: Omit<LedgerFilter, 'limit'>, page: PageRequest): Promise<Paged<LedgerRow>> {
+export async function getLedgerPage(
+  f: Omit<LedgerFilter, 'limit'>,
+  page: PageRequest,
+): Promise<Paged<LedgerRow>> {
   const result = await rows<Counted<LedgerRow>>(sql`
     SELECT ledger.*, count(*) OVER () AS total_count FROM (
       ${SELECT_LEDGER}
@@ -64,7 +82,14 @@ export async function getLedgerPage(f: Omit<LedgerFilter, 'limit'>, page: PageRe
     ) ledger
     LIMIT ${page.pageSize} OFFSET ${page.offset}`);
   const total = Number(result[0]?.total_count ?? 0);
-  return toPaged(result.map(({ total_count, ...row }) => { void total_count; return row; }), total, page);
+  return toPaged(
+    result.map(({ total_count, ...row }) => {
+      void total_count;
+      return row;
+    }),
+    total,
+    page,
+  );
 }
 
 export function getRecentTransactions(limit = 8) {
@@ -81,7 +106,13 @@ export function getTransaction(id: number) {
     WHERE t.id = ${id}`);
 }
 
-export type AuditRow = { id: number; action: string; changed_at: string; old_data: Record<string, unknown> | null; new_data: Record<string, unknown> | null };
+export type AuditRow = {
+  id: number;
+  action: string;
+  changed_at: string;
+  old_data: Record<string, unknown> | null;
+  new_data: Record<string, unknown> | null;
+};
 export function getAuditHistory(table: string, rowId: number | string) {
   return rows<AuditRow>(sql`
     SELECT id, action, changed_at, old_data, new_data FROM audit_log
@@ -90,8 +121,16 @@ export function getAuditHistory(table: string, rowId: number | string) {
 }
 
 export type TransferRow = {
-  group_id: string; txn_date: string; description: string; amount: string; txn_type: string;
-  from_wallet: string | null; to_wallet: string | null; legs: number; voided: boolean; category: string | null;
+  group_id: string;
+  txn_date: string;
+  description: string;
+  amount: string;
+  txn_type: string;
+  from_wallet: string | null;
+  to_wallet: string | null;
+  legs: number;
+  voided: boolean;
+  category: string | null;
   leg_id: number; // any leg: void/restore act on the whole group
 };
 export function getTransfers(year: number) {
@@ -111,7 +150,10 @@ export function getTransfers(year: number) {
     ORDER BY min(t.txn_date) DESC`);
 }
 
-export async function getTransfersPage(year: number, page: PageRequest): Promise<Paged<TransferRow>> {
+export async function getTransfersPage(
+  year: number,
+  page: PageRequest,
+): Promise<Paged<TransferRow>> {
   const result = await rows<Counted<TransferRow>>(sql`
     SELECT *, count(*) OVER () AS total_count FROM (
       SELECT t.transfer_group_id AS group_id, min(t.txn_date) AS txn_date,
@@ -124,7 +166,14 @@ export async function getTransfersPage(year: number, page: PageRequest): Promise
       ORDER BY min(t.txn_date) DESC, min(t.id) DESC
     ) transfers
     LIMIT ${page.pageSize} OFFSET ${page.offset}`);
-  return toPaged(result.map(({ total_count, ...row }) => { void total_count; return row; }), Number(result[0]?.total_count ?? 0), page);
+  return toPaged(
+    result.map(({ total_count, ...row }) => {
+      void total_count;
+      return row;
+    }),
+    Number(result[0]?.total_count ?? 0),
+    page,
+  );
 }
 
 /** Import legs that had no counterpart: kept as adjustments until paired or reclassified. */
@@ -144,7 +193,14 @@ export async function getUnpairedPage(year: number, page: PageRequest): Promise<
         AND extract(year FROM t.txn_date) = ${year}
       ORDER BY t.txn_date, t.id
     ) ledger LIMIT ${page.pageSize} OFFSET ${page.offset}`);
-  return toPaged(result.map(({ total_count, ...row }) => { void total_count; return row; }), Number(result[0]?.total_count ?? 0), page);
+  return toPaged(
+    result.map(({ total_count, ...row }) => {
+      void total_count;
+      return row;
+    }),
+    Number(result[0]?.total_count ?? 0),
+    page,
+  );
 }
 
 export function getAdjustments(year: number) {
@@ -154,7 +210,10 @@ export function getAdjustments(year: number) {
     ORDER BY t.txn_date DESC, t.id DESC`);
 }
 
-export async function getAdjustmentsPage(year: number, page: PageRequest): Promise<Paged<LedgerRow>> {
+export async function getAdjustmentsPage(
+  year: number,
+  page: PageRequest,
+): Promise<Paged<LedgerRow>> {
   const result = await rows<Counted<LedgerRow>>(sql`
     SELECT ledger.*, count(*) OVER () AS total_count FROM (
       ${SELECT_LEDGER}
@@ -162,5 +221,12 @@ export async function getAdjustmentsPage(year: number, page: PageRequest): Promi
         AND extract(year FROM t.txn_date) = ${year}
       ORDER BY t.txn_date DESC, t.id DESC
     ) ledger LIMIT ${page.pageSize} OFFSET ${page.offset}`);
-  return toPaged(result.map(({ total_count, ...row }) => { void total_count; return row; }), Number(result[0]?.total_count ?? 0), page);
+  return toPaged(
+    result.map(({ total_count, ...row }) => {
+      void total_count;
+      return row;
+    }),
+    Number(result[0]?.total_count ?? 0),
+    page,
+  );
 }

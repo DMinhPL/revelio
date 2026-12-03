@@ -2,8 +2,13 @@ import 'server-only';
 import { rows, sql } from '@/core/db';
 
 export type BudgetVsActual = {
-  target: 'category' | 'group'; target_name: string; budget: string; actual: string;
-  remaining: string; used_pct: string | null; color: string | null;
+  target: 'category' | 'group';
+  target_name: string;
+  budget: string;
+  actual: string;
+  remaining: string;
+  used_pct: string | null;
+  color: string | null;
   /** 'transfer' for Savings / Emergency Fund / Credit Card Refill: planned, but not spending */
   cat_type: string | null;
 };
@@ -20,8 +25,16 @@ export function getBudgetVsActual(year: number, month: number) {
 }
 
 export type BudgetRow = {
-  id: number; year: number; month: number | null; category_id: number | null; group_id: number | null;
-  target_name: string; target_kind: 'category' | 'group'; amount: string; note: string | null; color: string | null;
+  id: number;
+  year: number;
+  month: number | null;
+  category_id: number | null;
+  group_id: number | null;
+  target_name: string;
+  target_kind: 'category' | 'group';
+  amount: string;
+  note: string | null;
+  color: string | null;
 };
 export function getBudgets(year: number) {
   return rows<BudgetRow>(sql`

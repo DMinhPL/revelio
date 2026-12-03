@@ -9,7 +9,18 @@ export async function CalendarContainer({ searchParams }: { searchParams: Search
   const day = sp(searchParams, 'day');
   const [days, dayLedger] = await Promise.all([
     getDailySpending(monthStart(year, month), monthEnd(year, month)),
-    day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? getLedger({ from: day, to: day }) : Promise.resolve([]),
+    day && /^\d{4}-\d{2}-\d{2}$/.test(day)
+      ? getLedger({ from: day, to: day })
+      : Promise.resolve([]),
   ]);
-  return <CalendarView year={year} month={month} days={days} day={day} dayLedger={dayLedger} today={todayVN()} />;
+  return (
+    <CalendarView
+      year={year}
+      month={month}
+      days={days}
+      day={day}
+      dayLedger={dayLedger}
+      today={todayVN()}
+    />
+  );
 }

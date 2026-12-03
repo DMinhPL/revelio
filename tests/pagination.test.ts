@@ -11,10 +11,19 @@ describe('pagination', () => {
   });
 
   it('clamps arrays beyond their final page', () => {
-    expect(paginateArray([1, 2, 3], { page: 8, pageSize: 10, offset: 70 })).toMatchObject({ rows: [1, 2, 3], total: 3, page: 1, pages: 1 });
+    expect(paginateArray([1, 2, 3], { page: 8, pageSize: 10, offset: 70 })).toMatchObject({
+      rows: [1, 2, 3],
+      total: 3,
+      page: 1,
+      pages: 1,
+    });
   });
 
   it('returns page metadata for server-paged results', () => {
-    expect(toPaged(['x'], 41, { page: 3, pageSize: 20, offset: 40 })).toMatchObject({ total: 41, page: 3, pages: 3 });
+    expect(toPaged(['x'], 41, { page: 3, pageSize: 20, offset: 40 })).toMatchObject({
+      total: 41,
+      page: 3,
+      pages: 3,
+    });
   });
 });

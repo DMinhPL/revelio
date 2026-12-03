@@ -28,8 +28,13 @@ export function formDataToObject(fd: FormData): Record<string, unknown> {
 }
 
 type ErrorNode = {
-  code?: unknown; originalCode?: unknown; message?: unknown; originalMessage?: unknown;
-  constraint?: unknown; cause?: unknown; meta?: { driverAdapterError?: { cause?: unknown } };
+  code?: unknown;
+  originalCode?: unknown;
+  message?: unknown;
+  originalMessage?: unknown;
+  constraint?: unknown;
+  cause?: unknown;
+  meta?: { driverAdapterError?: { cause?: unknown } };
 };
 
 /**
@@ -46,7 +51,9 @@ function pgError(e: unknown): { code: string; message: string; constraint?: stri
     if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code) && !/^P[1-6]\d{3}$/.test(code)) {
       const message = String(c.originalMessage ?? c.message ?? '');
       const named = c.constraint as { index?: string } | string | undefined;
-      const constraint = (typeof named === 'string' ? named : named?.index) ?? message.match(/constraint "([^"]+)"/)?.[1];
+      const constraint =
+        (typeof named === 'string' ? named : named?.index) ??
+        message.match(/constraint "([^"]+)"/)?.[1];
       return { code, message, constraint };
     }
     cur = c.meta?.driverAdapterError?.cause ?? c.cause;
@@ -75,7 +82,8 @@ export function mapDbError(e: unknown): string {
   const pe = pgError(e);
   if (pe) {
     if (pe.code === 'P0001') return pe.message; // RAISE EXCEPTION from our triggers/functions
-    if (pe.constraint && CONSTRAINT_MESSAGES[pe.constraint]) return CONSTRAINT_MESSAGES[pe.constraint];
+    if (pe.constraint && CONSTRAINT_MESSAGES[pe.constraint])
+      return CONSTRAINT_MESSAGES[pe.constraint];
     if (pe.code === '23505') return `That value is already used (${pe.constraint ?? 'unique'}).`;
     if (pe.code === '23503') return 'This item is still referenced by other records.';
     if (pe.code === '23514') return `Rejected by rule ${pe.constraint ?? ''}`.trim();
@@ -105,14 +113,25 @@ export function createAction<S extends z.ZodType, O>(
     } catch {
       return { ok: false, error: 'Your session expired. Please sign in again.' };
     }
-    const raw = b instanceof FormData ? formDataToObject(b) : a instanceof FormData ? formDataToObject(a) : (b ?? a);
+    const raw =
+      b instanceof FormData
+        ? formDataToObject(b)
+        : a instanceof FormData
+          ? formDataToObject(a)
+          : (b ?? a);
     const parsed = schema.safeParse(raw ?? {});
     if (!parsed.success) {
-      const issues: ActionIssue[] = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+      const issues: ActionIssue[] = parsed.error.issues.map((i) => ({
+        path: i.path.join('.'),
+        message: i.message,
+      }));
       return { ok: false, error: issues[0]?.message ?? 'Invalid input', issues };
     }
     try {
-      const data = await getDb().$transaction((tx) => handler(parsed.data, { tx, user }), TX_OPTIONS);
+      const data = await getDb().$transaction(
+        (tx) => handler(parsed.data, { tx, user }),
+        TX_OPTIONS,
+      );
       if (opts.revalidate !== false) revalidatePath('/', 'layout');
       const message = typeof opts.message === 'function' ? opts.message(data) : opts.message;
       return { ok: true, data, message };

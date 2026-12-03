@@ -5,13 +5,24 @@ import { requireUser } from '@/core/auth';
 import { rows, sql } from '@/core/db';
 import { MONTHS, MONTHS_LONG } from '@/core/domain/dates';
 
-type Row = { txn_date: string; seq: number; description: string; category: string | null; wallet: string; amount: string; note: string | null; txn_type: string };
+type Row = {
+  txn_date: string;
+  seq: number;
+  description: string;
+  category: string | null;
+  wallet: string;
+  amount: string;
+  note: string | null;
+  txn_type: string;
+};
 
 /**
  * Export a year to .xlsx in the month-sheet layout (Day header · # · Description ·
  * Category · Payment · Amount), so the workbook stays usable. Returns base64.
  */
-export async function exportWorkbook(year: number): Promise<{ ok: true; fileName: string; base64: string } | { ok: false; error: string }> {
+export async function exportWorkbook(
+  year: number,
+): Promise<{ ok: true; fileName: string; base64: string } | { ok: false; error: string }> {
   try {
     await requireUser();
   } catch {
@@ -31,11 +42,29 @@ export async function exportWorkbook(year: number): Promise<{ ok: true; fileName
   for (let m = 1; m <= 12; m++) {
     const ws = wb.addWorksheet(`📅 ${MONTHS[m - 1]}`);
     ws.columns = [
-      { width: 4 }, { width: 6 }, { width: 12 }, { width: 40 }, { width: 22 }, { width: 26 }, { width: 16 }, { width: 6 }, { width: 40 },
+      { width: 4 },
+      { width: 6 },
+      { width: 12 },
+      { width: 40 },
+      { width: 22 },
+      { width: 26 },
+      { width: 16 },
+      { width: 6 },
+      { width: 40 },
     ];
     ws.getCell('B2').value = `${MONTHS_LONG[m - 1]} ${y}`;
     ws.getCell('B2').font = { bold: true, size: 16 };
-    ws.getRow(8).values = ['', 'Day', '#', 'Description', 'Category', 'Payment', 'Amount', '', 'Note'];
+    ws.getRow(8).values = [
+      '',
+      'Day',
+      '#',
+      'Description',
+      'Category',
+      'Payment',
+      'Amount',
+      '',
+      'Note',
+    ];
     ws.getRow(8).font = { bold: true };
     let r = 9;
     let current = '';
@@ -57,10 +86,19 @@ export async function exportWorkbook(year: number): Promise<{ ok: true; fileName
       row.getCell(6).value = t.wallet;
       row.getCell(7).value = Number(t.amount);
       row.getCell(7).numFmt = '#,##0 "₫"';
-      const note = [t.txn_type !== 'expense' && t.txn_type !== 'income' ? `[${t.txn_type}]` : '', t.note ?? ''].filter(Boolean).join(' ');
+      const note = [
+        t.txn_type !== 'expense' && t.txn_type !== 'income' ? `[${t.txn_type}]` : '',
+        t.note ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ');
       if (note) row.getCell(9).value = note;
     }
   }
   const buf = await wb.xlsx.writeBuffer();
-  return { ok: true, fileName: `revelio-${y}.xlsx`, base64: Buffer.from(buf as ArrayBuffer).toString('base64') };
+  return {
+    ok: true,
+    fileName: `revelio-${y}.xlsx`,
+    base64: Buffer.from(buf as ArrayBuffer).toString('base64'),
+  };
 }

@@ -14,5 +14,15 @@ export async function BudgetsContainer({ searchParams }: { searchParams: SearchP
     getGroups(),
     getMonthlyOverview(year),
   ]);
-  return <BudgetsView year={year} month={month} vsActual={vsActual} budgets={budgets} categories={categories} groups={groups} overview={overview} />;
+  return (
+    <BudgetsView
+      year={year}
+      month={month}
+      vsActual={vsActual}
+      budgets={budgets}
+      categories={categories}
+      groups={groups}
+      overview={overview}
+    />
+  );
 }

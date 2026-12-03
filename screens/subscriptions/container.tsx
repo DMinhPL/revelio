@@ -5,6 +5,10 @@ import { SubscriptionsView } from './view';
 export async function SubscriptionsContainer() {
   const today = todayVN();
   const { year, month } = parts(today);
-  const [subs, wallets, categories] = await Promise.all([getSubscriptions(year, month), getWalletOptions(), getCategoryOptions()]);
+  const [subs, wallets, categories] = await Promise.all([
+    getSubscriptions(year, month),
+    getWalletOptions(),
+    getCategoryOptions(),
+  ]);
   return <SubscriptionsView today={today} subs={subs} wallets={wallets} categories={categories} />;
 }

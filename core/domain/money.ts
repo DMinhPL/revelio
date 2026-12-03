@@ -26,7 +26,11 @@ export const minBig = (a: bigint, b: bigint) => (a < b ? a : b);
  * ("12.5" without a k/m suffix is rejected: no decimals in VND).
  */
 export function parseMoneyInput(input: string): bigint | null {
-  let s = input.trim().toLowerCase().replace(/\s+/g, '').replace(/₫|đ|vnd/g, '');
+  let s = input
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/₫|đ|vnd/g, '');
   if (!s) return null;
   let negative = false;
   if (s.startsWith('-') || s.startsWith('−')) {

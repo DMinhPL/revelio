@@ -18,7 +18,7 @@ export type Paged<T> = {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 function positiveInt(value: string | undefined, fallback: number) {
   const parsed = Number(value);
@@ -28,7 +28,9 @@ function positiveInt(value: string | undefined, fallback: number) {
 export function parsePage(params: SearchParams, key = 'page'): PageRequest {
   const page = positiveInt(first(params[key]), 1);
   const requestedSize = positiveInt(first(params.per), PAGE_SIZES[0]);
-  const pageSize = (PAGE_SIZES as readonly number[]).includes(requestedSize) ? requestedSize as PageSize : PAGE_SIZES[0];
+  const pageSize = (PAGE_SIZES as readonly number[]).includes(requestedSize)
+    ? (requestedSize as PageSize)
+    : PAGE_SIZES[0];
   return { page, pageSize, offset: (page - 1) * pageSize };
 }
 
@@ -42,5 +44,11 @@ export function paginateArray<T>(items: T[], request: PageRequest): Paged<T> {
   const pages = Math.max(1, Math.ceil(items.length / request.pageSize));
   const page = Math.min(request.page, pages);
   const offset = (page - 1) * request.pageSize;
-  return { rows: items.slice(offset, offset + request.pageSize), total: items.length, page, pageSize: request.pageSize, pages };
+  return {
+    rows: items.slice(offset, offset + request.pageSize),
+    total: items.length,
+    page,
+    pageSize: request.pageSize,
+    pages,
+  };
 }

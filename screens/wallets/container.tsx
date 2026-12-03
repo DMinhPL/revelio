@@ -12,8 +12,23 @@ export async function WalletsContainer({ searchParams }: { searchParams: SearchP
   const [balances, summary, history, wallets] = await Promise.all([
     getWalletBalances(year),
     getSummary(year),
-    walletId ? getLedgerPage({ from: `${year}-01-01`, to: `${year}-12-31`, walletIds: [walletId] }, parsePage(searchParams, 'hpage')) : Promise.resolve(null),
+    walletId
+      ? getLedgerPage(
+          { from: `${year}-01-01`, to: `${year}-12-31`, walletIds: [walletId] },
+          parsePage(searchParams, 'hpage'),
+        )
+      : Promise.resolve(null),
     getWallets(),
   ]);
-  return <WalletsView year={year} balances={balances} summary={summary} walletId={walletId} history={history} wallets={wallets} searchParams={searchParams} />;
+  return (
+    <WalletsView
+      year={year}
+      balances={balances}
+      summary={summary}
+      walletId={walletId}
+      history={history}
+      wallets={wallets}
+      searchParams={searchParams}
+    />
+  );
 }

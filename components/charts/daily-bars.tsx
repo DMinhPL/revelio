@@ -9,7 +9,15 @@ export type DailyPoint = { date: string; spending: number };
  * DailySpendBars (plan §8b.5): one bar per day; the highlighted day at 100% primary,
  * the rest at 20%. Single series → no legend; the section title names it.
  */
-export function DailyBars({ data, highlight, height = 140 }: { data: DailyPoint[]; highlight?: string; height?: number }) {
+export function DailyBars({
+  data,
+  highlight,
+  height = 140,
+}: {
+  data: DailyPoint[];
+  highlight?: string;
+  height?: number;
+}) {
   return (
     <div style={{ height }} className="daily-bars w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -43,7 +51,9 @@ export function DailyBars({ data, highlight, height = 140 }: { data: DailyPoint[
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-      <span className="daily-bars__summary sr-only">Daily spending, highest {formatCompact(Math.max(0, ...data.map((d) => d.spending)))}</span>
+      <span className="daily-bars__summary sr-only">
+        Daily spending, highest {formatCompact(Math.max(0, ...data.map((d) => d.spending)))}
+      </span>
     </div>
   );
 }

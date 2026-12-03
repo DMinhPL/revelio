@@ -15,9 +15,12 @@ export function formatCompact(v: MoneyLike): string {
   const n = Number(toBig(v));
   const abs = Math.abs(n);
   const sign = n < 0 ? '−' : '';
-  if (abs >= 1_000_000_000) return `${sign}${(abs / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ`;
-  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr`;
-  if (abs >= 1_000) return `${sign}${(abs / 1_000).toLocaleString('vi-VN', { maximumFractionDigits: 0 })} k`;
+  if (abs >= 1_000_000_000)
+    return `${sign}${(abs / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ`;
+  if (abs >= 1_000_000)
+    return `${sign}${(abs / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr`;
+  if (abs >= 1_000)
+    return `${sign}${(abs / 1_000).toLocaleString('vi-VN', { maximumFractionDigits: 0 })} k`;
   return `${sign}${abs}`;
 }
 
@@ -26,8 +29,18 @@ export function formatPct(v: number | string | null | undefined, digits = 0): st
   return `${Number(v).toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`;
 }
 
-const dateFmt = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const dateFmt = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const dayFmt = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
 
 /** '2026-09-14' → '14 Sep 2026' */
 export const formatDate = (iso: string) => dateFmt.format(new Date(`${iso}T00:00:00Z`));

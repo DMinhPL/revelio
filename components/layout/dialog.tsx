@@ -15,7 +15,13 @@ export const useCloseDialog = () => useContext(DialogContext);
  * (e.g. `?edit=12`). Esc, the ✕ button or a click on the backdrop navigate to `closeHref`.
  * Focus trapping and inertness of the page come from showModal().
  */
-export function Dialog({ title, closeHref, className, initialFocus, children }: {
+export function Dialog({
+  title,
+  closeHref,
+  className,
+  initialFocus,
+  children,
+}: {
   title: React.ReactNode;
   closeHref: string;
   className?: string;
@@ -49,7 +55,12 @@ export function Dialog({ title, closeHref, className, initialFocus, children }: 
       <div className="dialog__panel glass glass-refract">
         <header className="dialog__header">
           <h2 className="dialog__title">{title}</h2>
-          <button type="button" className="dialog__close btn btn-ghost btn-sm" onClick={close} aria-label="Close">
+          <button
+            type="button"
+            className="dialog__close btn btn-ghost btn-sm"
+            onClick={close}
+            aria-label="Close"
+          >
             <X size={16} />
           </button>
         </header>

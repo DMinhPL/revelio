@@ -6,7 +6,8 @@
  */
 export type CalcTx = { amount: bigint };
 
-export const walletBalance = (opening: bigint, txs: CalcTx[]) => txs.reduce((s, t) => s + t.amount, opening);
+export const walletBalance = (opening: bigint, txs: CalcTx[]) =>
+  txs.reduce((s, t) => s + t.amount, opening);
 
 export const cardOutstanding = (correction: bigint, txs: CalcTx[]) => {
   const charges = txs.filter((t) => t.amount < 0n).reduce((s, t) => s - t.amount, 0n);

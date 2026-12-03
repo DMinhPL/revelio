@@ -15,10 +15,29 @@ export function Backdrop() {
       <span className="backdrop__blob backdrop__blob--teal" />
       <span className="backdrop__blob backdrop__blob--sky" />
       <svg className="backdrop__filters" width="0" height="0">
-        <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="2" seed="11" result="noise" />
+        <filter
+          id="liquid-glass"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.006 0.011"
+            numOctaves="2"
+            seed="11"
+            result="noise"
+          />
           <feGaussianBlur in="noise" stdDeviation="2.5" result="ripple" />
-          <feDisplacementMap in="SourceGraphic" in2="ripple" scale="42" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="ripple"
+            scale="42"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
         </filter>
       </svg>
     </div>

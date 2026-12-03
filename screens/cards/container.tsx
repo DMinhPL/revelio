@@ -7,6 +7,20 @@ import { parsePage } from '@/core/domain/pagination';
 
 export async function CardsContainer({ searchParams }: { searchParams: SearchParams }) {
   const year = parseYearParam(sp(searchParams, 'year'));
-  const [cards, tracker, recons] = await Promise.all([getCardStatus(year), getCardTracker(year), getReconciliationsPage(parsePage(searchParams, 'rpage'))]);
-  return <CardsView year={year} today={todayVN()} cards={cards} tracker={tracker} recons={recons} searchParams={searchParams} />;
+  const [cards, tracker, recons] = await Promise.all([
+    getCardStatus(year),
+    getCardTracker(year),
+    getReconciliationsPage(parsePage(searchParams, 'rpage')),
+  ]);
+
+  return (
+    <CardsView
+      year={year}
+      today={todayVN()}
+      cards={cards}
+      tracker={tracker}
+      recons={recons}
+      searchParams={searchParams}
+    />
+  );
 }

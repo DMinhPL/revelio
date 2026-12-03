@@ -1,14 +1,42 @@
 export const TZ = 'Asia/Ho_Chi_Minh';
 
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+export const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
 export const MONTHS_LONG = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ] as const;
 
 /** Today in Vietnam time, 'YYYY-MM-DD'. */
 export function todayVN(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
 }
 
 export function parts(iso: string) {
@@ -23,7 +51,10 @@ export const monthStart = (y: number, m: number) => isoDate(y, m, 1);
 export const monthEnd = (y: number, m: number) => isoDate(y, m, daysInMonth(y, m));
 
 /** ?month=2026-09 → { year, month }, falling back to the current month. */
-export function parseMonthParam(v: string | undefined, fallback = todayVN()): { year: number; month: number } {
+export function parseMonthParam(
+  v: string | undefined,
+  fallback = todayVN(),
+): { year: number; month: number } {
   const m = v && /^(\d{4})-(\d{1,2})$/.exec(v);
   if (m) {
     const month = Number(m[2]);

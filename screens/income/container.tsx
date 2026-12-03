@@ -12,7 +12,10 @@ export async function IncomeContainer({ searchParams }: { searchParams: SearchPa
     getIncomeByWallet(year),
     getIncomeByCategory(year),
     getMonthlyOverview(year),
-    getLedgerPage({ from: `${year}-01-01`, to: `${year}-12-31`, types: ['income'] }, parsePage(searchParams)),
+    getLedgerPage(
+      { from: `${year}-01-01`, to: `${year}-12-31`, types: ['income'] },
+      parsePage(searchParams),
+    ),
     getWalletOptions(),
     getCategoryOptions(),
   ]);

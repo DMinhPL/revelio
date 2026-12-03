@@ -4,26 +4,26 @@ Status: **proposal, nothing implemented yet**. Written 2026-12-03.
 
 ## Context (what exists today)
 
-| Area | Today | Source |
-|---|---|---|
-| Wallet CRUD | Already exists at **Manage → Wallets**: add, edit (a `<details>` popover), archive/restore, delete, sheet aliases | `screens/manage/wallets.tsx`, `core/actions/catalog.ts` (`saveWallet`, `archiveWallet`, `restoreWallet`, `deleteWallet`) |
-| Remove guards | **Archive** is refused while the wallet holds money (`trg_wallet_archive_guard`). **Delete** is refused once it has transactions or opening balances (`fn_delete_wallet`). | `core/db/sql/05_manage.sql` |
-| Reconcile | Credit cards only: `reconcileCard` previews, then writes a dated `adjustment` and a `card_reconciliations` row. **Normal wallets (cash, bank, Momo…) have no "set to real balance" flow.** | `core/actions/planning.ts`, `screens/cards/components/reconcile-form.tsx` |
-| Balance on a date | `fn_wallet_balances(year, as_of)` already returns opening, in, out and balance per wallet as of a date | `core/db/sql/02_formulas.sql` |
-| `/wallets` page | Read-only balances table plus selected wallet history (`getLedger … limit 300`). No edit or reconcile entry points. | `screens/wallets/*` |
-| Pagination | None. Lists are either unbounded (transfers, adjustments, card reconciliations) or silently capped (income 200, wallet history 300, import batches 50, audit 50). | `core/queries/*.ts` |
+| Area              | Today                                                                                                                                                                                      | Source                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Wallet CRUD       | Already exists at **Manage → Wallets**: add, edit (a `<details>` popover), archive/restore, delete, sheet aliases                                                                          | `screens/manage/wallets.tsx`, `core/actions/catalog.ts` (`saveWallet`, `archiveWallet`, `restoreWallet`, `deleteWallet`) |
+| Remove guards     | **Archive** is refused while the wallet holds money (`trg_wallet_archive_guard`). **Delete** is refused once it has transactions or opening balances (`fn_delete_wallet`).                 | `core/db/sql/05_manage.sql`                                                                                              |
+| Reconcile         | Credit cards only: `reconcileCard` previews, then writes a dated `adjustment` and a `card_reconciliations` row. **Normal wallets (cash, bank, Momo…) have no "set to real balance" flow.** | `core/actions/planning.ts`, `screens/cards/components/reconcile-form.tsx`                                                |
+| Balance on a date | `fn_wallet_balances(year, as_of)` already returns opening, in, out and balance per wallet as of a date                                                                                     | `core/db/sql/02_formulas.sql`                                                                                            |
+| `/wallets` page   | Read-only balances table plus selected wallet history (`getLedger … limit 300`). No edit or reconcile entry points.                                                                        | `screens/wallets/*`                                                                                                      |
+| Pagination        | None. Lists are either unbounded (transfers, adjustments, card reconciliations) or silently capped (income 200, wallet history 300, import batches 50, audit 50).                          | `core/queries/*.ts`                                                                                                      |
 
 **Blast radius checked with GitNexus** (upstream impact):
 
-| Symbol | Risk |
-|---|---|
-| `getLedger` | **HIGH**: 4 direct callers (expenses, calendar, income, wallets) |
-| `getTransfers` | LOW |
-| `getReconciliations` | LOW |
-| `getBatches` | LOW |
-| `ManageWallets` | LOW |
-| `WalletsView` | LOW |
-| `ActionForm` | **CRITICAL**, from the earlier check. This plan does not modify it. |
+| Symbol               | Risk                                                                |
+| -------------------- | ------------------------------------------------------------------- |
+| `getLedger`          | **HIGH**: 4 direct callers (expenses, calendar, income, wallets)    |
+| `getTransfers`       | LOW                                                                 |
+| `getReconciliations` | LOW                                                                 |
+| `getBatches`         | LOW                                                                 |
+| `ManageWallets`      | LOW                                                                 |
+| `WalletsView`        | LOW                                                                 |
+| `ActionForm`         | **CRITICAL**, from the earlier check. This plan does not modify it. |
 
 The index predates the two newest files (`day-dialog.tsx`, `money-input.tsx`), so re-run impact on those before editing them.
 
@@ -50,37 +50,37 @@ The index predates the two newest files (`day-dialog.tsx`, `money-input.tsx`), s
 
 ### A2. New building blocks
 
-| File | Contents |
-|---|---|
-| `core/domain/pagination.ts` (new, pure, unit-tested) | `PAGE_SIZES`; `parsePage(searchParams, key = 'page')`, which returns `{ page, pageSize, offset }`; `type Paged<T> = { rows; total; page; pageSize; pages }`; `toPaged(rows, total, …)`; `paginateArray(rows, page, size)` |
+| File                                                                   | Contents                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `core/domain/pagination.ts` (new, pure, unit-tested)                   | `PAGE_SIZES`; `parsePage(searchParams, key = 'page')`, which returns `{ page, pageSize, offset }`; `type Paged<T> = { rows; total; page; pageSize; pages }`; `toPaged(rows, total, …)`; `paginateArray(rows, page, size)`                                                                                          |
 | `components/layout/pagination.tsx` (new, server component, links only) | Markup `‹ 1 2 … 8 9 ›` plus "21–40 of 312" plus a page-size switch. Props: `paged`, `params` (current search params to keep), `paramKey`, `anchor` (scrolls back to the list's section, not the top of the page). BEM block `pagination` (`pagination__link`, `pagination__link--current`, `pagination__summary`). |
-| `core/queries/transactions.ts` | **New** `getLedgerPage(filter, page)` that returns `Paged<LedgerRow>`. **`getLedger` stays unchanged** because of its HIGH risk; only callers that switch over use the new function. |
-| README | One short section: "Lists are paged with `<Pagination>`; server-paged queries return `Paged<T>`." |
+| `core/queries/transactions.ts`                                         | **New** `getLedgerPage(filter, page)` that returns `Paged<LedgerRow>`. **`getLedger` stays unchanged** because of its HIGH risk; only callers that switch over use the new function.                                                                                                                               |
+| README                                                                 | One short section: "Lists are paged with `<Pagination>`; server-paged queries return `Paged<T>`."                                                                                                                                                                                                                  |
 
 ### A3. List inventory and the decision for each
 
-| # | Screen and list | Today | Plan | Param |
-|---|---|---|---|---|
-| 1 | Transfers: transfer pairs | `getTransfers(year)`, unbounded | server-paged `getTransfersPage` | `tpage` |
-| 2 | Transfers: unpaired legs | `getUnpaired(year)`, unbounded | server-paged | `upage` |
-| 3 | Transfers: adjustments | `getAdjustments(year)`, unbounded | server-paged | `apage` |
-| 4 | Income: income list | `getLedger(... limit 200)`, silently capped | `getLedgerPage` (removes the cap) | `page` |
-| 5 | Wallets: selected wallet history | `getLedger(... limit 300)`, capped | `getLedgerPage` | `hpage` |
-| 6 | Cards: reconciliation history | `getReconciliations()`, unbounded | server-paged | `rpage` |
-| 7 | Manage → Import: batches | `LIMIT 50`, capped | server-paged | `page` |
-| 8 | Manage → Import: batch warnings | all in one `<ul>` (an earlier batch had **1,304**) | in-memory | `wpage` |
-| 9 | Manage → Import: reconciliation items | small | in-memory (control usually hidden) | `ipage` |
-| 10 | Expenses: day dialog rows | one day, usually < 20 | in-memory | `dpage` |
-| 11 | Expenses / day dialog: change history in the edit form | `LIMIT 50` | in-memory, 10 per page | `hist` |
-| 12 | Calendar: selected day ledger | `getLedger({from: day, to: day})` | in-memory | `page` |
-| 13 | Subscriptions | ~15 rows | in-memory | `page` |
-| 14 | Budgets: budget rows | one per category | in-memory | `page` |
-| 15 | Manage → Wallets | ~9 rows | in-memory | `page` |
-| 16 | Manage → Categories (per group) | ~28 total | in-memory, per group or flat (see D3) | `page` |
-| 17 | Manage → Years: openings | wallets × year | in-memory | `page` |
-| — | Dashboard: recent 8 | fixed widget | **excluded**; add a "View all →" link to Expenses | — |
-| — | Expenses month view | calendar grid, not a list | **excluded** | — |
-| — | Summary tables and month matrices (12 columns), cards status, wallet balances | fixed-size tables with total rows | **excluded**: paging would split the totals | — |
+| #   | Screen and list                                                               | Today                                              | Plan                                              | Param   |
+| --- | ----------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------- | ------- |
+| 1   | Transfers: transfer pairs                                                     | `getTransfers(year)`, unbounded                    | server-paged `getTransfersPage`                   | `tpage` |
+| 2   | Transfers: unpaired legs                                                      | `getUnpaired(year)`, unbounded                     | server-paged                                      | `upage` |
+| 3   | Transfers: adjustments                                                        | `getAdjustments(year)`, unbounded                  | server-paged                                      | `apage` |
+| 4   | Income: income list                                                           | `getLedger(... limit 200)`, silently capped        | `getLedgerPage` (removes the cap)                 | `page`  |
+| 5   | Wallets: selected wallet history                                              | `getLedger(... limit 300)`, capped                 | `getLedgerPage`                                   | `hpage` |
+| 6   | Cards: reconciliation history                                                 | `getReconciliations()`, unbounded                  | server-paged                                      | `rpage` |
+| 7   | Manage → Import: batches                                                      | `LIMIT 50`, capped                                 | server-paged                                      | `page`  |
+| 8   | Manage → Import: batch warnings                                               | all in one `<ul>` (an earlier batch had **1,304**) | in-memory                                         | `wpage` |
+| 9   | Manage → Import: reconciliation items                                         | small                                              | in-memory (control usually hidden)                | `ipage` |
+| 10  | Expenses: day dialog rows                                                     | one day, usually < 20                              | in-memory                                         | `dpage` |
+| 11  | Expenses / day dialog: change history in the edit form                        | `LIMIT 50`                                         | in-memory, 10 per page                            | `hist`  |
+| 12  | Calendar: selected day ledger                                                 | `getLedger({from: day, to: day})`                  | in-memory                                         | `page`  |
+| 13  | Subscriptions                                                                 | ~15 rows                                           | in-memory                                         | `page`  |
+| 14  | Budgets: budget rows                                                          | one per category                                   | in-memory                                         | `page`  |
+| 15  | Manage → Wallets                                                              | ~9 rows                                            | in-memory                                         | `page`  |
+| 16  | Manage → Categories (per group)                                               | ~28 total                                          | in-memory, per group or flat (see D3)             | `page`  |
+| 17  | Manage → Years: openings                                                      | wallets × year                                     | in-memory                                         | `page`  |
+| —   | Dashboard: recent 8                                                           | fixed widget                                       | **excluded**; add a "View all →" link to Expenses | —       |
+| —   | Expenses month view                                                           | calendar grid, not a list                          | **excluded**                                      | —       |
+| —   | Summary tables and month matrices (12 columns), cards status, wallet balances | fixed-size tables with total rows                  | **excluded**: paging would split the totals       | —       |
 
 ### A4. Steps
 
@@ -116,12 +116,12 @@ The index predates the two newest files (`day-dialog.tsx`, `money-input.tsx`), s
 
 ### B2. Server work
 
-| Item | Detail |
-|---|---|
+| Item                                                       | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `reconcileWallet` action (new, `core/actions/planning.ts`) | zod input: `{ walletId, reconciledOn, realBalance: money, note?, confirm? }`. Logic: computed = `fn_wallet_balances(year(date), date)` row for the wallet; diff = real − computed. Without `confirm` it only previews (like `reconcileCard`). With `confirm` it inserts the adjustment and, if D1 = B, the history row. Refuses credit cards (they use the card flow) and archived wallets. A locked year is rejected by the existing trigger and mapped to a friendly message in `pgError`. |
-| `archiveWallet` (extended, impact LOW) | Optional `{ moveToWalletId? \| writeOff? }`. Empties the balance first (transfer or adjustment), then sets `archived_at`, all inside the one `createAction` transaction, so the guard trigger passes. |
-| `getWalletBalanceOn(walletId, date)` (new query) | Thin wrapper over `fn_wallet_balances`. |
-| Schema (only if D1 = B) | New `core/db/sql/06_wallet_reconciliations.sql` (mode `once`), mirroring `card_reconciliations`: `wallet_id, reconciled_on, real_balance, computed_balance, difference, adjustment_txn_id, note, created_at`. Add the model to `schema.prisma` by hand, then run `pnpm db:generate`. **Needs `pnpm db:migrate` on local and on Neon.** |
+| `archiveWallet` (extended, impact LOW)                     | Optional `{ moveToWalletId? \| writeOff? }`. Empties the balance first (transfer or adjustment), then sets `archived_at`, all inside the one `createAction` transaction, so the guard trigger passes.                                                                                                                                                                                                                                                                                        |
+| `getWalletBalanceOn(walletId, date)` (new query)           | Thin wrapper over `fn_wallet_balances`.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Schema (only if D1 = B)                                    | New `core/db/sql/06_wallet_reconciliations.sql` (mode `once`), mirroring `card_reconciliations`: `wallet_id, reconciled_on, real_balance, computed_balance, difference, adjustment_txn_id, note, created_at`. Add the model to `schema.prisma` by hand, then run `pnpm db:generate`. **Needs `pnpm db:migrate` on local and on Neon.**                                                                                                                                                       |
 
 ### B3. Steps
 
@@ -136,13 +136,13 @@ The index predates the two newest files (`day-dialog.tsx`, `money-input.tsx`), s
 
 ## Decisions needed from you
 
-| ID | Question | Options | Recommendation |
-|---|---|---|---|
-| D1 | Keep a reconciliation **history** for normal wallets? | **A.** No schema change; the history is just the adjustments list (Transfers → Adjustments). **B.** New `wallet_reconciliations` table, like the card one: shows "last checked on …" per wallet and records zero-difference checks. Needs a migration on Neon. | **B**, if "last checked" matters to you; otherwise A |
-| D2 | Where does wallet management live? | **A.** On `/wallets` (row actions plus dialogs), with Manage → Wallets kept for aliases and setup. **B.** Only Manage → Wallets. | **A** |
-| D3 | Manage → Categories: page per group or one flat paged list? | per group / flat | per group (keeps the grouping) |
-| D4 | Default page size | 20 / 50 | **20** (lists sit in glass cards, and 20 rows fit one screen) |
-| D5 | Is the "Check all balances" batch form wanted now? | now / later | later (phase B4) |
+| ID  | Question                                                    | Options                                                                                                                                                                                                                                                        | Recommendation                                                |
+| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| D1  | Keep a reconciliation **history** for normal wallets?       | **A.** No schema change; the history is just the adjustments list (Transfers → Adjustments). **B.** New `wallet_reconciliations` table, like the card one: shows "last checked on …" per wallet and records zero-difference checks. Needs a migration on Neon. | **B**, if "last checked" matters to you; otherwise A          |
+| D2  | Where does wallet management live?                          | **A.** On `/wallets` (row actions plus dialogs), with Manage → Wallets kept for aliases and setup. **B.** Only Manage → Wallets.                                                                                                                               | **A**                                                         |
+| D3  | Manage → Categories: page per group or one flat paged list? | per group / flat                                                                                                                                                                                                                                               | per group (keeps the grouping)                                |
+| D4  | Default page size                                           | 20 / 50                                                                                                                                                                                                                                                        | **20** (lists sit in glass cards, and 20 rows fit one screen) |
+| D5  | Is the "Check all balances" batch form wanted now?          | now / later                                                                                                                                                                                                                                                    | later (phase B4)                                              |
 
 ## Verification plan
 

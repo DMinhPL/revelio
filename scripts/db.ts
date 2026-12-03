@@ -29,7 +29,9 @@ async function migrate() {
     await client.query(`CREATE TABLE IF NOT EXISTS public.revelio_migrations (
       name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
     const applied = new Set(
-      (await client.query<{ name: string }>('SELECT name FROM public.revelio_migrations')).rows.map((r) => r.name),
+      (await client.query<{ name: string }>('SELECT name FROM public.revelio_migrations')).rows.map(
+        (r) => r.name,
+      ),
     );
     for (const step of PLAN) {
       if (step.mode === 'once' && applied.has(step.file)) {
@@ -58,7 +60,9 @@ async function migrate() {
         EXECUTE format('ALTER DATABASE %I SET search_path TO finance, public', current_database());
         EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'Asia/Ho_Chi_Minh');
       END $$`);
-      console.log('  set    database defaults: search_path = finance, public; timezone = Asia/Ho_Chi_Minh');
+      console.log(
+        '  set    database defaults: search_path = finance, public; timezone = Asia/Ho_Chi_Minh',
+      );
     } catch (e) {
       throw new Error(
         `Could not set database defaults (${(e as Error).message}). Connect as the database owner, ` +
@@ -87,22 +91,32 @@ async function parity() {
 
 async function status() {
   const pool = getPool();
-  const m = await pool.query('SELECT name, applied_at FROM public.revelio_migrations ORDER BY name').catch(() => ({ rows: [] }));
+  const m = await pool
+    .query('SELECT name, applied_at FROM public.revelio_migrations ORDER BY name')
+    .catch(() => ({ rows: [] }));
   console.table(m.rows);
-  const counts = await pool.query(`
+  const counts = await pool
+    .query(
+      `
     SELECT (SELECT count(*) FROM finance.wallets) AS wallets,
            (SELECT count(*) FROM finance.categories) AS categories,
            (SELECT count(*) FROM finance.transactions WHERE voided_at IS NULL) AS transactions,
-           (SELECT count(*) FROM finance.import_batches) AS import_batches`).catch(() => ({ rows: [] }));
+           (SELECT count(*) FROM finance.import_batches) AS import_batches`,
+    )
+    .catch(() => ({ rows: [] }));
   console.table(counts.rows);
 }
 
 async function backup() {
   await mkdir('backups', { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const out = execFileSync('docker', ['exec', 'revelio-db', 'pg_dump', '-U', 'revelio', '-d', 'revelio', '--schema=finance'], {
-    maxBuffer: 1024 * 1024 * 512,
-  });
+  const out = execFileSync(
+    'docker',
+    ['exec', 'revelio-db', 'pg_dump', '-U', 'revelio', '-d', 'revelio', '--schema=finance'],
+    {
+      maxBuffer: 1024 * 1024 * 512,
+    },
+  );
   const file = path.join('backups', `revelio-${stamp}.sql`);
   await writeFile(file, out);
   console.log(`Backup written to ${file}`);

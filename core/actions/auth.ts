@@ -15,7 +15,10 @@ export async function login(_prev: unknown, formData: FormData): Promise<ActionR
   const allowedEmail = process.env.AUTH_EMAIL?.trim().toLowerCase();
   const password = process.env.AUTH_PASSWORD;
   if (!allowedEmail || !password || !process.env.AUTH_SECRET) {
-    return { ok: false, error: 'Login is not configured: set AUTH_EMAIL, AUTH_PASSWORD and AUTH_SECRET.' };
+    return {
+      ok: false,
+      error: 'Login is not configured: set AUTH_EMAIL, AUTH_PASSWORD and AUTH_SECRET.',
+    };
   }
   const emailOk = timingSafeEqual(digest(parsed.data.email), digest(allowedEmail));
   const passOk = timingSafeEqual(digest(parsed.data.password), digest(password));
@@ -31,7 +34,10 @@ export async function login(_prev: unknown, formData: FormData): Promise<ActionR
     path: '/',
     maxAge: SESSION_TTL_MS / 1000,
   });
-  const next = parsed.data.next && parsed.data.next.startsWith('/') && !parsed.data.next.startsWith('//') ? parsed.data.next : '/dashboard';
+  const next =
+    parsed.data.next && parsed.data.next.startsWith('/') && !parsed.data.next.startsWith('//')
+      ? parsed.data.next
+      : '/dashboard';
   redirect(next);
 }
 

@@ -14,9 +14,19 @@ export function LoginForm({ next }: { next?: string }) {
       </label>
       <label className="login-form__password field">
         Password
-        <input className="input" type="password" name="password" autoComplete="current-password" required />
+        <input
+          className="input"
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          required
+        />
       </label>
-      {state && !state.ok && <p className="login-form__error text-[13px] text-danger" role="alert">{state.error}</p>}
+      {state && !state.ok && (
+        <p className="login-form__error text-[13px] text-danger" role="alert">
+          {state.error}
+        </p>
+      )}
       <button className="login-form__submit btn btn-primary mt-2 h-11" disabled={pending}>
         {pending ? 'Signing in…' : 'Sign in'}
       </button>

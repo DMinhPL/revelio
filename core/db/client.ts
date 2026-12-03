@@ -11,7 +11,12 @@
  */
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { ColumnTypeEnum, type SqlDriverAdapterFactory, type SqlQuery, type SqlResultSet } from '@prisma/driver-adapter-utils';
+import {
+  ColumnTypeEnum,
+  type SqlDriverAdapterFactory,
+  type SqlQuery,
+  type SqlResultSet,
+} from '@prisma/driver-adapter-utils';
 import { Prisma, PrismaClient } from './generated/client';
 
 // Same exactness for scripts that use the pool directly (migrate, status).
@@ -42,7 +47,12 @@ const AS_TEXT = new Map<number, number>([
 ]);
 
 function keepExact(rs: SqlResultSet): SqlResultSet {
-  return { ...rs, columnTypes: rs.columnTypes.map((t) => (AS_TEXT.get(t) ?? t) as SqlResultSet['columnTypes'][number]) };
+  return {
+    ...rs,
+    columnTypes: rs.columnTypes.map(
+      (t) => (AS_TEXT.get(t) ?? t) as SqlResultSet['columnTypes'][number],
+    ),
+  };
 }
 
 type Queryable = { queryRaw(q: SqlQuery): Promise<SqlResultSet> };
@@ -58,7 +68,10 @@ function exactRaw<T extends object>(target: T): T {
         };
       }
       if (prop === 'connect' || prop === 'startTransaction') {
-        return async (...args: unknown[]) => exactRaw(await (obj as Record<string, (...a: unknown[]) => Promise<object>>)[prop](...args));
+        return async (...args: unknown[]) =>
+          exactRaw(
+            await (obj as Record<string, (...a: unknown[]) => Promise<object>>)[prop](...args),
+          );
       }
       const value = Reflect.get(obj, prop, obj);
       return typeof value === 'function' ? value.bind(obj) : value;
@@ -110,14 +123,20 @@ const asSql = (part: unknown): Sql => (part instanceof Prisma.Sql ? part : Prism
  *   sql.raw('…')                  trusted literal SQL, never user input
  * Arrays are sent as one Postgres array parameter: `= ANY(${ids}::int[])`.
  */
-export const sql = Object.assign((strings: TemplateStringsArray, ...values: unknown[]): Sql => Prisma.sql(strings, ...values), {
-  join(parts: readonly unknown[], separator: Sql | string = ', '): Sql {
-    const sep = typeof separator === 'string' ? Prisma.raw(separator) : separator;
-    return parts.reduce<Sql>((acc, part, i) => (i === 0 ? asSql(part) : Prisma.sql`${acc}${sep}${asSql(part)}`), Prisma.empty);
+export const sql = Object.assign(
+  (strings: TemplateStringsArray, ...values: unknown[]): Sql => Prisma.sql(strings, ...values),
+  {
+    join(parts: readonly unknown[], separator: Sql | string = ', '): Sql {
+      const sep = typeof separator === 'string' ? Prisma.raw(separator) : separator;
+      return parts.reduce<Sql>(
+        (acc, part, i) => (i === 0 ? asSql(part) : Prisma.sql`${acc}${sep}${asSql(part)}`),
+        Prisma.empty,
+      );
+    },
+    raw: (text: string): Sql => Prisma.raw(text),
+    empty: Prisma.empty,
   },
-  raw: (text: string): Sql => Prisma.raw(text),
-  empty: Prisma.empty,
-});
+);
 
 /** Run a SELECT (or … RETURNING) and return typed rows. Money columns come back as strings. */
 export async function rows<T>(query: Sql, conn: Conn = getDb()): Promise<T[]> {
@@ -137,7 +156,11 @@ export async function exec(query: Sql, conn: Conn = getDb()): Promise<number> {
  * Run `fn` inside a savepoint and always roll it back (dry runs). Errors still propagate,
  * and the outer transaction stays usable either way.
  */
-export async function inRolledBackSavepoint<T>(tx: Tx, name: string, fn: () => Promise<T>): Promise<T> {
+export async function inRolledBackSavepoint<T>(
+  tx: Tx,
+  name: string,
+  fn: () => Promise<T>,
+): Promise<T> {
   const id = Prisma.raw(name.replace(/\W/g, '_'));
   await tx.$executeRaw`SAVEPOINT ${id}`;
   try {

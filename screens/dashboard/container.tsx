@@ -1,4 +1,9 @@
-import { getCardStatus, getMonthlyChecklist, getSummary, getWalletBalances } from '@/core/queries/summary';
+import {
+  getCardStatus,
+  getMonthlyChecklist,
+  getSummary,
+  getWalletBalances,
+} from '@/core/queries/summary';
 import { getDailySpending, getGroupSpending, getMonthlyOverview } from '@/core/queries/reports';
 import { getRecentTransactions } from '@/core/queries/transactions';
 import { getBudgetVsActual } from '@/core/queries/budgets';
@@ -11,7 +16,20 @@ export async function DashboardContainer({ searchParams }: { searchParams: Searc
   const adding = sp(searchParams, 'add') === '1'; // ?add=1 opens the quick-add dialog
   const today = todayVN();
   const { year, month } = parts(today);
-  const [summary, wallets, cards, daily, recent, budgets, groups, overview, subs, checklist, walletOptions, categoryOptions] = await Promise.all([
+  const [
+    summary,
+    wallets,
+    cards,
+    daily,
+    recent,
+    budgets,
+    groups,
+    overview,
+    subs,
+    checklist,
+    walletOptions,
+    categoryOptions,
+  ] = await Promise.all([
     getSummary(year),
     getWalletBalances(year),
     getCardStatus(year),
@@ -40,7 +58,11 @@ export async function DashboardContainer({ searchParams }: { searchParams: Searc
       overview={overview}
       subscriptions={subs}
       checklist={checklist}
-      quickAdd={walletOptions && categoryOptions ? { wallets: walletOptions.filter((w) => w.inLedger), categories: categoryOptions } : null}
+      quickAdd={
+        walletOptions && categoryOptions
+          ? { wallets: walletOptions.filter((w) => w.inLedger), categories: categoryOptions }
+          : null
+      }
     />
   );
 }

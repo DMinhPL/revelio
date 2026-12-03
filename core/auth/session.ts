@@ -27,7 +27,13 @@ function secret(): string {
 }
 
 async function sign(data: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret()),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
   return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
 }
 
@@ -43,7 +49,10 @@ export async function createSessionToken(email: string, now = Date.now()): Promi
   return `${b64url(enc.encode(payload))}.${await sign(payload)}`;
 }
 
-export async function verifySessionToken(token: string | undefined, now = Date.now()): Promise<{ email: string } | null> {
+export async function verifySessionToken(
+  token: string | undefined,
+  now = Date.now(),
+): Promise<{ email: string } | null> {
   if (!token) return null;
   const [body, sig] = token.split('.');
   if (!body || !sig) return null;

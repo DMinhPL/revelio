@@ -20,7 +20,17 @@ export async function GroupSummary({ searchParams }: { searchParams: SearchParam
   for (const c of cells) {
     let g = groupRow.get(c.group_id);
     if (!g) {
-      g = { key: `g${c.group_id}`, label: <span className="summary-groups__group-label flex items-center gap-2"><Dot color={c.group_color} />{c.group_name}</span>, cells: {}, strong: true };
+      g = {
+        key: `g${c.group_id}`,
+        label: (
+          <span className="summary-groups__group-label flex items-center gap-2">
+            <Dot color={c.group_color} />
+            {c.group_name}
+          </span>
+        ),
+        cells: {},
+        strong: true,
+      };
       groupRow.set(c.group_id, g);
       rows.push(g);
     }
@@ -51,15 +61,43 @@ export async function GroupSummary({ searchParams }: { searchParams: SearchParam
     const row = ordered.find((r) => r.key === key)!;
     const actual = Object.values(row.cells).reduce((s, v) => s + v, 0n);
     const variance = total - actual;
-    return <span className="summary-groups__budget" title={`Budget ${formatVnd(total)}`}>{formatVnd(total, { symbol: false })} <span className={variance < 0n ? 'summary-groups__variance summary-groups__variance--over-budget text-danger' : 'summary-groups__variance text-success-text'}>({formatVnd(variance, { sign: true, symbol: false })})</span></span>;
+    return (
+      <span className="summary-groups__budget" title={`Budget ${formatVnd(total)}`}>
+        {formatVnd(total, { symbol: false })}{' '}
+        <span
+          className={
+            variance < 0n
+              ? 'summary-groups__variance summary-groups__variance--over-budget text-danger'
+              : 'summary-groups__variance text-success-text'
+          }
+        >
+          ({formatVnd(variance, { sign: true, symbol: false })})
+        </span>
+      </span>
+    );
   };
   return (
     <Page className="summary-groups">
-      <PageHeader className="summary-groups__header" title="Group summary" subtitle="Real spending by group and category" actions={<YearSwitcher base="/summary/groups" year={year} />} />
+      <PageHeader
+        className="summary-groups__header"
+        title="Group summary"
+        subtitle="Real spending by group and category"
+        actions={<YearSwitcher base="/summary/groups" year={year} />}
+      />
       <Section className="summary-groups__year" title={`${year}`}>
         {ordered.length ? (
-          <MonthMatrix className="summary-groups__matrix" rows={ordered} totalLabel="All groups" extraCol={{ title: 'Budget (variance)', values: Object.fromEntries(ordered.map((r) => [r.key, annualBudget(String(r.key))])) }} />
-        ) : <Empty className="summary-groups__empty">No spending in {year}.</Empty>}
+          <MonthMatrix
+            className="summary-groups__matrix"
+            rows={ordered}
+            totalLabel="All groups"
+            extraCol={{
+              title: 'Budget (variance)',
+              values: Object.fromEntries(ordered.map((r) => [r.key, annualBudget(String(r.key))])),
+            }}
+          />
+        ) : (
+          <Empty className="summary-groups__empty">No spending in {year}.</Empty>
+        )}
       </Section>
     </Page>
   );

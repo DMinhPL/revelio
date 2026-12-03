@@ -36,17 +36,42 @@ export type Option = { id: number; label: string; hint?: string; color?: string 
 
 export type WalletOption = Option & { type: string; inLedger: boolean };
 export async function getWalletOptions(): Promise<WalletOption[]> {
-  const r = await rows<{ id: number; short_name: string; name: string; wallet_type: string; allow_in_ledger: boolean; color: string | null }>(sql`
+  const r = await rows<{
+    id: number;
+    short_name: string;
+    name: string;
+    wallet_type: string;
+    allow_in_ledger: boolean;
+    color: string | null;
+  }>(sql`
     SELECT id, short_name, name, wallet_type, allow_in_ledger, color FROM wallets
     WHERE archived_at IS NULL ORDER BY sort_order, id`);
-  return r.map((w) => ({ id: w.id, label: w.short_name, hint: w.name, type: w.wallet_type, inLedger: w.allow_in_ledger, color: w.color }));
+  return r.map((w) => ({
+    id: w.id,
+    label: w.short_name,
+    hint: w.name,
+    type: w.wallet_type,
+    inLedger: w.allow_in_ledger,
+    color: w.color,
+  }));
 }
 
-export type CategoryOption = Option & { group: string; groupCode: string; flow: string; defaultType: string };
+export type CategoryOption = Option & {
+  group: string;
+  groupCode: string;
+  flow: string;
+  defaultType: string;
+};
 export async function getCategoryOptions(): Promise<CategoryOption[]> {
   const r = await rows<{
-    id: number; name: string; name_vi: string | null; group_name: string; group_code: string; flow: string;
-    default_type: string; color: string | null;
+    id: number;
+    name: string;
+    name_vi: string | null;
+    group_name: string;
+    group_code: string;
+    flow: string;
+    default_type: string;
+    color: string | null;
   }>(sql`
     SELECT c.id, c.name, c.name_vi, g.name AS group_name, g.code AS group_code, g.flow, c.default_type,
            coalesce(g.color, c.color) AS color
@@ -54,14 +79,26 @@ export async function getCategoryOptions(): Promise<CategoryOption[]> {
     WHERE c.archived_at IS NULL AND g.archived_at IS NULL
     ORDER BY g.sort_order, c.sort_order, c.name`);
   return r.map((c) => ({
-    id: c.id, label: c.name, hint: c.name_vi ?? undefined, group: c.group_name, groupCode: c.group_code,
-    flow: c.flow, defaultType: c.default_type, color: c.color,
+    id: c.id,
+    label: c.name,
+    hint: c.name_vi ?? undefined,
+    group: c.group_name,
+    groupCode: c.group_code,
+    flow: c.flow,
+    defaultType: c.default_type,
+    color: c.color,
   }));
 }
 
 export type GroupRow = {
-  id: number; code: string; name: string; name_vi: string; flow: string; color: string | null;
-  sort_order: number; archived_at: string | null;
+  id: number;
+  code: string;
+  name: string;
+  name_vi: string;
+  flow: string;
+  color: string | null;
+  sort_order: number;
+  archived_at: string | null;
 };
 export function getGroups(opts: { includeArchived?: boolean } = {}) {
   return rows<GroupRow>(sql`
@@ -71,10 +108,22 @@ export function getGroups(opts: { includeArchived?: boolean } = {}) {
 }
 
 export type CategoryRow = {
-  id: number; group_id: number; parent_id: number | null; code: string; name: string; name_vi: string | null;
-  default_type: string; default_nature: string; default_behavior: string; color: string | null;
-  sort_order: number; archived_at: string | null;
-  txn_count: string; budget_count: string; sub_count: string; aliases: string[];
+  id: number;
+  group_id: number;
+  parent_id: number | null;
+  code: string;
+  name: string;
+  name_vi: string | null;
+  default_type: string;
+  default_nature: string;
+  default_behavior: string;
+  color: string | null;
+  sort_order: number;
+  archived_at: string | null;
+  txn_count: string;
+  budget_count: string;
+  sub_count: string;
+  aliases: string[];
 };
 export function getCategories() {
   return rows<CategoryRow>(sql`
@@ -89,9 +138,18 @@ export function getCategories() {
 }
 
 export type SubscriptionRow = {
-  id: number; service: string; amount: string; billing_day: number; wallet_id: number | null; wallet: string | null;
-  category_id: number | null; category: string | null; account_label: string | null; active: boolean;
-  paid_this_month: boolean; last_paid: string | null;
+  id: number;
+  service: string;
+  amount: string;
+  billing_day: number;
+  wallet_id: number | null;
+  wallet: string | null;
+  category_id: number | null;
+  category: string | null;
+  account_label: string | null;
+  active: boolean;
+  paid_this_month: boolean;
+  last_paid: string | null;
 };
 export function getSubscriptions(year: number, month: number) {
   return rows<SubscriptionRow>(sql`
@@ -106,7 +164,14 @@ export function getSubscriptions(year: number, month: number) {
     ORDER BY s.active DESC, s.billing_day, s.service`);
 }
 
-export type OpeningRow = { wallet_id: number; name: string; short_name: string; wallet_type: string; opening_balance: string | null; note: string | null };
+export type OpeningRow = {
+  wallet_id: number;
+  name: string;
+  short_name: string;
+  wallet_type: string;
+  opening_balance: string | null;
+  note: string | null;
+};
 export function getOpenings(year: number) {
   return rows<OpeningRow>(sql`
     SELECT w.id AS wallet_id, w.name, w.short_name, w.wallet_type, o.opening_balance, o.note
@@ -117,7 +182,9 @@ export function getOpenings(year: number) {
 }
 
 export function getLockedYears() {
-  return rows<{ year: number; locked_at: string; note: string | null }>(sql`SELECT year, locked_at, note FROM locked_years ORDER BY year`);
+  return rows<{ year: number; locked_at: string; note: string | null }>(
+    sql`SELECT year, locked_at, note FROM locked_years ORDER BY year`,
+  );
 }
 
 export async function getYearsWithData(): Promise<number[]> {

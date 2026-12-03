@@ -14,7 +14,11 @@ export async function buildSampleWorkbook(): Promise<Uint8Array> {
   ov.getRow(5).values = ['', 'Source', 'Opening Balance', '+ Income', '− Spent', '= Current'];
   const g1: [string, number, number | { formula: string; result: number }][] = [
     ['Cash', 1_000_000, 1_000_000 - 35_000 - 50_000 + 200_000],
-    ['Banking (Vietcombank)', 5_000_000, { formula: 'C7+D7-E7', result: 5_000_000 + 15_000_000 - 2_000_000 - 200_000 - 3_000_000 }],
+    [
+      'Banking (Vietcombank)',
+      5_000_000,
+      { formula: 'C7+D7-E7', result: 5_000_000 + 15_000_000 - 2_000_000 - 200_000 - 3_000_000 },
+    ],
     ['Banking (VCB - Saving)', 0, 28_500_000], // typed constant, like the real sheet
     ['Banking (Sacombank)', 2_000_000, 2_000_000],
     ['Momo', 100_000, 100_000],
@@ -34,7 +38,9 @@ export async function buildSampleWorkbook(): Promise<Uint8Array> {
   ov.getCell('C18').value = 40_000_000;
   ov.getCell('D18').value = 0;
   ov.getCell('B36').value = 'Source';
-  ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].forEach((m, i) => (ov.getCell(36, 3 + i).value = m));
+  ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].forEach(
+    (m, i) => (ov.getCell(36, 3 + i).value = m),
+  );
   ov.getCell('B37').value = 'Banking (Vietcombank)';
   ov.getCell(37, 3 + 10).value = 12_000_000; // Nov salary
   ov.getCell('B38').value = 'Momo (Saving)';

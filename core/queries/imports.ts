@@ -4,8 +4,17 @@ import type { PreviewState } from '@/core/import/types';
 import { toPaged, type PageRequest, type Paged } from '@/core/domain/pagination';
 
 export type BatchRow = {
-  id: number; file_name: string; year: number; mode: string; status: string; rows_total: number;
-  rows_new: number; rows_updated: number; rows_skipped: number; uploaded_at: string; committed_at: string | null;
+  id: number;
+  file_name: string;
+  year: number;
+  mode: string;
+  status: string;
+  rows_total: number;
+  rows_new: number;
+  rows_updated: number;
+  rows_skipped: number;
+  uploaded_at: string;
+  committed_at: string | null;
 };
 
 export function getBatches() {
@@ -20,7 +29,14 @@ export async function getBatchesPage(page: PageRequest): Promise<Paged<BatchRow>
            count(*) OVER () AS total_count
     FROM import_batches ORDER BY id DESC
     LIMIT ${page.pageSize} OFFSET ${page.offset}`);
-  return toPaged(result.map(({ total_count, ...row }) => { void total_count; return row; }), Number(result[0]?.total_count ?? 0), page);
+  return toPaged(
+    result.map(({ total_count, ...row }) => {
+      void total_count;
+      return row;
+    }),
+    Number(result[0]?.total_count ?? 0),
+    page,
+  );
 }
 
 export type BatchDetail = BatchRow & { warnings: string[]; reconciliation: PreviewState | null };

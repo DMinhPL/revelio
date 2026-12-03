@@ -29,7 +29,18 @@ type Props = {
 
 /** Form wired to a Server Action through useActionState; shows errors and the success message. */
 export function ActionForm({
-  action, children, submitLabel = 'Save', className, reset = true, confirm, idempotent, redirectTo, submitClassName, inline, closeDialog, keepScroll,
+  action,
+  children,
+  submitLabel = 'Save',
+  className,
+  reset = true,
+  confirm,
+  idempotent,
+  redirectTo,
+  submitClassName,
+  inline,
+  closeDialog,
+  keepScroll,
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
@@ -44,7 +55,10 @@ export function ActionForm({
       if (reset) formRef.current?.reset();
       if (redirectTo) {
         const data = (result.data ?? {}) as Record<string, unknown>;
-        router.push(redirectTo.replace(/\{(\w+)\}/g, (_, k: string) => String(data[k] ?? '')), keepScroll ? { scroll: false } : undefined);
+        router.push(
+          redirectTo.replace(/\{(\w+)\}/g, (_, k: string) => String(data[k] ?? '')),
+          keepScroll ? { scroll: false } : undefined,
+        );
       } else if (closeDialog) {
         closeSurroundingDialog?.();
       }
@@ -56,14 +70,22 @@ export function ActionForm({
     <form
       ref={formRef}
       action={run}
-      className={clsx('action-form', inline && 'action-form--inline', inline ? 'flex flex-wrap items-end gap-2' : 'flex flex-col gap-3', className)}
+      className={clsx(
+        'action-form',
+        inline && 'action-form--inline',
+        inline ? 'flex flex-wrap items-end gap-2' : 'flex flex-col gap-3',
+        className,
+      )}
       onSubmit={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();
       }}
     >
       {children}
       <div className={clsx('action-form__footer flex items-center gap-3', inline ? '' : 'mt-1')}>
-        <button className={clsx('action-form__submit btn', submitClassName ?? 'btn-primary')} disabled={pending}>
+        <button
+          className={clsx('action-form__submit btn', submitClassName ?? 'btn-primary')}
+          disabled={pending}
+        >
           {pending ? 'Saving…' : submitLabel}
         </button>
         <FormStatus state={state} />
@@ -74,7 +96,12 @@ export function ActionForm({
 
 export function FormStatus({ state }: { state: ActionResult | null }) {
   if (!state) return null;
-  if (state.ok) return state.message ? <span className="form-status form-status--success text-[13px] text-success-text">{state.message}</span> : null;
+  if (state.ok)
+    return state.message ? (
+      <span className="form-status form-status--success text-[13px] text-success-text">
+        {state.message}
+      </span>
+    ) : null;
   return (
     <span className="form-status form-status--error text-[13px] text-danger" role="alert">
       {state.error}
@@ -84,7 +111,12 @@ export function FormStatus({ state }: { state: ActionResult | null }) {
 
 /** One-click action (void, archive, delete…) with hidden fields and an optional confirm. */
 export function ActionButton({
-  action, fields, label, confirm, variant = 'ghost', title,
+  action,
+  fields,
+  label,
+  confirm,
+  variant = 'ghost',
+  title,
 }: {
   action: ServerAction;
   fields: Record<string, string | number>;
@@ -93,7 +125,10 @@ export function ActionButton({
   variant?: 'ghost' | 'danger' | 'primary';
   title?: string;
 }) {
-  const [state, run, pending] = useActionState<ActionResult | null, FormData>((prev, fd) => action(prev, fd), null);
+  const [state, run, pending] = useActionState<ActionResult | null, FormData>(
+    (prev, fd) => action(prev, fd),
+    null,
+  );
   return (
     <form
       action={run}
@@ -105,7 +140,11 @@ export function ActionButton({
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={String(v)} />
       ))}
-      <button className={clsx('action-button__button btn btn-sm', `btn-${variant}`)} disabled={pending} title={title}>
+      <button
+        className={clsx('action-button__button btn btn-sm', `btn-${variant}`)}
+        disabled={pending}
+        title={title}
+      >
         {pending ? '…' : label}
       </button>
       {state && !state.ok && (

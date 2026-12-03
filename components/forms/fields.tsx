@@ -1,6 +1,16 @@
 import type { Option } from './types';
 
-export function Field({ label, children, className, hint }: { label: string; children: React.ReactNode; className?: string; hint?: string }) {
+export function Field({
+  label,
+  children,
+  className,
+  hint,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+  hint?: string;
+}) {
   return (
     <label className={`field ${className ?? ''}`}>
       <span className="field__label">{label}</span>
@@ -11,7 +21,13 @@ export function Field({ label, children, className, hint }: { label: string; chi
 }
 
 export function Select({
-  name, options, defaultValue, placeholder, required, className, groupBy,
+  name,
+  options,
+  defaultValue,
+  placeholder,
+  required,
+  className,
+  groupBy,
 }: {
   name: string;
   options: Option[];
@@ -29,7 +45,12 @@ export function Select({
       (groups.get(g) ?? groups.set(g, []).get(g)!).push(o);
     }
     return (
-      <select name={name} defaultValue={dv} required={required} className={`select select--grouped input ${className ?? ''}`}>
+      <select
+        name={name}
+        defaultValue={dv}
+        required={required}
+        className={`select select--grouped input ${className ?? ''}`}
+      >
         <option value="">{placeholder ?? '—'}</option>
         {[...groups].map(([g, opts]) => (
           <optgroup key={g} label={g}>
@@ -44,7 +65,12 @@ export function Select({
     );
   }
   return (
-    <select name={name} defaultValue={dv} required={required} className={`select input ${className ?? ''}`}>
+    <select
+      name={name}
+      defaultValue={dv}
+      required={required}
+      className={`select input ${className ?? ''}`}
+    >
       <option value="">{placeholder ?? '—'}</option>
       {options.map((o) => (
         <option key={o.id} value={o.id}>
@@ -55,9 +81,25 @@ export function Select({
   );
 }
 
-export function EnumSelect({ name, values, labels, defaultValue, className }: { name: string; values: readonly string[]; labels?: Record<string, string>; defaultValue?: string | null; className?: string }) {
+export function EnumSelect({
+  name,
+  values,
+  labels,
+  defaultValue,
+  className,
+}: {
+  name: string;
+  values: readonly string[];
+  labels?: Record<string, string>;
+  defaultValue?: string | null;
+  className?: string;
+}) {
   return (
-    <select name={name} defaultValue={defaultValue ?? values[0]} className={`enum-select input ${className ?? ''}`}>
+    <select
+      name={name}
+      defaultValue={defaultValue ?? values[0]}
+      className={`enum-select input ${className ?? ''}`}
+    >
       {values.map((v) => (
         <option key={v} value={v}>
           {labels?.[v] ?? v}

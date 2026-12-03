@@ -8,7 +8,9 @@ import { useEffect } from 'react';
  */
 export function LiquidFlag() {
   useEffect(() => {
-    const brands = (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands ?? [];
+    const brands =
+      (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData
+        ?.brands ?? [];
     if (brands.some((b) => b.brand === 'Chromium')) document.documentElement.dataset.liquid = 'on';
   }, []);
   return null;

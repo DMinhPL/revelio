@@ -6,6 +6,16 @@ type ButtonProps = ComponentProps<'button'> & {
   size?: 'default' | 'sm';
 };
 
-export function Button({ className, variant = 'primary', size = 'default', ...props }: ButtonProps) {
-  return <button className={clsx('btn', `btn-${variant}`, size === 'sm' && 'btn-sm', className)} {...props} />;
+export function Button({
+  className,
+  variant = 'primary',
+  size = 'default',
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      className={clsx('btn', `btn-${variant}`, size === 'sm' && 'btn-sm', className)}
+      {...props}
+    />
+  );
 }

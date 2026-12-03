@@ -21,10 +21,22 @@ export type RawOpening = {
 };
 
 /** Budget Overview Group 2 row: card limit and the sheet's outstanding. */
-export type RawCard = { kind: 'card'; label: string; limit: string | null; outstanding: string | null; hints: string[] };
+export type RawCard = {
+  kind: 'card';
+  label: string;
+  limit: string | null;
+  outstanding: string | null;
+  hints: string[];
+};
 
 /** Income Received by Source: one cell = income that landed in a wallet in a month. */
-export type RawIncome = { kind: 'income'; label: string; month: number; amount: string; note?: string };
+export type RawIncome = {
+  kind: 'income';
+  label: string;
+  month: number;
+  amount: string;
+  note?: string;
+};
 
 export type RawItem = RawTxn | RawOpening | RawCard | RawIncome;
 
@@ -54,7 +66,14 @@ export type Decision = { choice: 'accept' | 'adjust'; reason?: string };
 export type MonthCounts = { new: number; updated: number; unchanged: number };
 
 export type PreviewState = {
-  counts: { total: number; new: number; updated: number; unchanged: number; skipped: number; perMonth: Record<string, MonthCounts> };
+  counts: {
+    total: number;
+    new: number;
+    updated: number;
+    unchanged: number;
+    skipped: number;
+    perMonth: Record<string, MonthCounts>;
+  };
   unknownWallets: string[];
   unknownCategories: string[];
   resolutions: { wallets: Record<string, number>; categories: Record<string, number> };

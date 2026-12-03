@@ -41,7 +41,8 @@ export function cellValue(cell: ExcelJS.Cell): Prim {
       if (typeof r === 'number' && isDateFormat(cell.numFmt)) return serialToDate(r);
       return (r as Prim) ?? null;
     }
-    if ('richText' in o && Array.isArray(o.richText)) return (o.richText as { text: string }[]).map((t) => t.text).join('');
+    if ('richText' in o && Array.isArray(o.richText))
+      return (o.richText as { text: string }[]).map((t) => t.text).join('');
     if ('text' in o) return String(o.text);
     return null; // error value or formula without cached result
   }
@@ -106,7 +107,12 @@ export function formulaConstants(formula: string | undefined): string[] {
   return out;
 }
 
-function parseMonthSheet(ws: ExcelJS.Worksheet, month: number, out: ParsedRow[], warnings: string[]) {
+function parseMonthSheet(
+  ws: ExcelJS.Worksheet,
+  month: number,
+  out: ParsedRow[],
+  warnings: string[],
+) {
   let current: string | null = null;
   let seqAuto = 0;
   const seenSeq = new Set<number>();
@@ -119,7 +125,10 @@ function parseMonthSheet(ws: ExcelJS.Worksheet, month: number, out: ParsedRow[],
     const cE = cellValue(row.getCell(5));
     const cF = cellValue(row.getCell(6));
     const cG = cellValue(row.getCell(7));
-    const tB = text(cB), tD = text(cD), tE = text(cE), tF = text(cF);
+    const tB = text(cB),
+      tD = text(cD),
+      tE = text(cE),
+      tF = text(cF);
 
     // "Day N Total" rows and other totals: never transactions
     if (/\btotal\b/i.test(`${tB} ${text(cC)} ${tD}`)) continue;
@@ -145,13 +154,15 @@ function parseMonthSheet(ws: ExcelJS.Worksheet, month: number, out: ParsedRow[],
         warnings.push(`${ws.name} row ${r}: transaction before any day header, skipped`);
         continue;
       }
-      let seq = typeof cC === 'number' && Number.isInteger(cC) && cC > 0 && cC < 1000 ? cC : seqAuto + 1;
+      let seq =
+        typeof cC === 'number' && Number.isInteger(cC) && cC > 0 && cC < 1000 ? cC : seqAuto + 1;
       while (seenSeq.has(seq)) seq++;
       seenSeq.add(seq);
       seqAuto = seq;
 
       const amount = toIntegerVnd(cG);
-      if (amount.rounded) warnings.push(`${ws.name} row ${r}: amount ${cG} rounded to ${amount.value}`);
+      if (amount.rounded)
+        warnings.push(`${ws.name} row ${r}: amount ${cG} rounded to ${amount.value}`);
 
       const notes = [2, 3, 4, 5, 6, 7].map((c) => noteOf(row.getCell(c))).filter(Boolean);
       if (extras.length) notes.push(extras.join(' · '));
@@ -169,7 +180,9 @@ function parseMonthSheet(ws: ExcelJS.Worksheet, month: number, out: ParsedRow[],
       };
       out.push({ sheet: ws.name, row: r, raw });
     } else if (extras.length && !tD && !tE) {
-      warnings.push(`${ws.name} row ${r}: note outside a transaction row (I–N): "${extras.join(' · ')}"`);
+      warnings.push(
+        `${ws.name} row ${r}: note outside a transaction row (I–N): "${extras.join(' · ')}"`,
+      );
     }
   }
 }
@@ -190,7 +203,8 @@ function parseOverview(ws: ExcelJS.Worksheet, out: ParsedRow[], warnings: string
     const note = [3, 4, 5, 6].map((c) => noteOf(ws.getCell(r, c))).filter(Boolean);
     if (note.length) hints.push(...note.map((n) => `note: ${n}`));
     // A typed (non-formula) current balance is a hidden constant too (§3 item 4)
-    if (current !== null && !ws.getCell(r, 6).formula) hints.push('current balance is typed, not a formula');
+    if (current !== null && !ws.getCell(r, 6).formula)
+      hints.push('current balance is typed, not a formula');
     out.push({
       sheet: ws.name,
       row: r,
@@ -236,7 +250,9 @@ function parseOverview(ws: ExcelJS.Worksheet, out: ParsedRow[], warnings: string
   if (monthCols.size < 12) {
     monthCols.clear();
     for (let m = 1; m <= 12; m++) monthCols.set(m, 2 + m); // C..N
-    warnings.push(`${ws.name}: month header for "Income Received by Source" not found; assumed columns C–N`);
+    warnings.push(
+      `${ws.name}: month header for "Income Received by Source" not found; assumed columns C–N`,
+    );
   }
   for (let r = 37; r <= 43; r++) {
     const l = label(r);
@@ -249,7 +265,13 @@ function parseOverview(ws: ExcelJS.Worksheet, out: ParsedRow[], warnings: string
       out.push({
         sheet: ws.name,
         row: r * 100 + m, // unique per (row, month) inside import_rows
-        raw: { kind: 'income', label: l, month: m, amount: String(Math.round(v)), ...(n ? { note: n } : {}) },
+        raw: {
+          kind: 'income',
+          label: l,
+          month: m,
+          amount: String(Math.round(v)),
+          ...(n ? { note: n } : {}),
+        },
       });
     }
   }
@@ -265,7 +287,12 @@ function detectYear(wb: ExcelJS.Workbook, rows: ParsedRow[]): number | null {
     }
   }
   const counts = new Map<number, number>();
-  for (const r of rows) if (r.raw.kind === 'txn') counts.set(Number(r.raw.date.slice(0, 4)), (counts.get(Number(r.raw.date.slice(0, 4))) ?? 0) + 1);
+  for (const r of rows)
+    if (r.raw.kind === 'txn')
+      counts.set(
+        Number(r.raw.date.slice(0, 4)),
+        (counts.get(Number(r.raw.date.slice(0, 4))) ?? 0) + 1,
+      );
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 

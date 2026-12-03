@@ -70,17 +70,17 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 ## Layout
 
-| Path | What lives there |
-|---|---|
-| `app/` | Routes only: each page calls a screen container |
-| `screens/<name>/` | `container.tsx` (server: auth + queries) → `view.tsx` (presentational) |
-| `components/` | Pure UI: layout, finance primitives, forms, charts. No DB, query or action imports (enforced by ESLint) |
-| `core/db/` | Prisma client over the pg pool (`client.ts`), `schema.prisma`, SQL migrations `sql/01–05` |
-| `core/queries/` | Read-only SQL (`server-only`), mostly over the views in `02_formulas.sql` |
-| `core/actions/` | Server Actions via `createAction`: auth → zod → transaction → revalidate |
-| `core/domain/` | Money (bigint VND), formatting, dates, zod schemas, reference calcs |
-| `core/import/` | Workbook parse → normalise/pair → stage → preview/commit/undo |
-| `scripts/` | `db.ts` (migrate/parity/status/backup), `load-workbook.ts` |
+| Path              | What lives there                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `app/`            | Routes only: each page calls a screen container                                                         |
+| `screens/<name>/` | `container.tsx` (server: auth + queries) → `view.tsx` (presentational)                                  |
+| `components/`     | Pure UI: layout, finance primitives, forms, charts. No DB, query or action imports (enforced by ESLint) |
+| `core/db/`        | Prisma client over the pg pool (`client.ts`), `schema.prisma`, SQL migrations `sql/01–05`               |
+| `core/queries/`   | Read-only SQL (`server-only`), mostly over the views in `02_formulas.sql`                               |
+| `core/actions/`   | Server Actions via `createAction`: auth → zod → transaction → revalidate                                |
+| `core/domain/`    | Money (bigint VND), formatting, dates, zod schemas, reference calcs                                     |
+| `core/import/`    | Workbook parse → normalise/pair → stage → preview/commit/undo                                           |
+| `scripts/`        | `db.ts` (migrate/parity/status/backup), `load-workbook.ts`                                              |
 
 ## Conventions
 

@@ -3,20 +3,44 @@ import { one, rows, sql } from '@/core/db';
 import { toPaged, type PageRequest, type Paged } from '@/core/domain/pagination';
 
 export type Summary = {
-  wallets_total: string; liquid: string; credit_available: string;
-  spending_power: string; card_debt: string; net_worth: string;
+  wallets_total: string;
+  liquid: string;
+  credit_available: string;
+  spending_power: string;
+  card_debt: string;
+  net_worth: string;
 };
 
 /** F11–F15 */
 export async function getSummary(year: number, asOf?: string): Promise<Summary> {
   const r = await one<Summary>(sql`SELECT * FROM fn_summary(${year}, ${asOf ?? null}::date)`);
-  return r ?? { wallets_total: '0', liquid: '0', credit_available: '0', spending_power: '0', card_debt: '0', net_worth: '0' };
+  return (
+    r ?? {
+      wallets_total: '0',
+      liquid: '0',
+      credit_available: '0',
+      spending_power: '0',
+      card_debt: '0',
+      net_worth: '0',
+    }
+  );
 }
 
 export type WalletBalance = {
-  wallet_id: number; code: string; name: string; wallet_type: string; is_spendable: boolean;
-  credit_limit: string | null; opening: string; money_in: string; money_out: string; balance: string;
-  short_name: string; market_value: string | null; market_value_on: string | null; color: string | null;
+  wallet_id: number;
+  code: string;
+  name: string;
+  wallet_type: string;
+  is_spendable: boolean;
+  credit_limit: string | null;
+  opening: string;
+  money_in: string;
+  money_out: string;
+  balance: string;
+  short_name: string;
+  market_value: string | null;
+  market_value_on: string | null;
+  color: string | null;
 };
 
 /** F1–F3 */
@@ -28,8 +52,14 @@ export function getWalletBalances(year: number, asOf?: string) {
 }
 
 export type CardStatus = {
-  wallet_id: number; name: string; short_name: string; credit_limit: string; outstanding: string;
-  available: string; charges_this_month: string; due_soon: string;
+  wallet_id: number;
+  name: string;
+  short_name: string;
+  credit_limit: string;
+  outstanding: string;
+  available: string;
+  charges_this_month: string;
+  due_soon: string;
   last_reconciled: string | null;
 };
 
@@ -43,10 +73,21 @@ export function getCardStatus(year: number, asOf?: string) {
     ORDER BY w.sort_order`);
 }
 
-export type Checklist = { income: boolean; card_paid: boolean; fund: boolean; expense_days: number; logged_today: boolean; has_data: boolean };
+export type Checklist = {
+  income: boolean;
+  card_paid: boolean;
+  fund: boolean;
+  expense_days: number;
+  logged_today: boolean;
+  has_data: boolean;
+};
 
 /** Dashboard "monthly routine" (How to Use → Ongoing routine): each item ticks itself. */
-export async function getMonthlyChecklist(year: number, month: number, today: string): Promise<Checklist> {
+export async function getMonthlyChecklist(
+  year: number,
+  month: number,
+  today: string,
+): Promise<Checklist> {
   const r = await one<Checklist>(sql`
     WITH m AS (
       SELECT t.*, w.wallet_type FROM transactions t JOIN wallets w ON w.id = t.wallet_id
@@ -73,8 +114,14 @@ export async function getWarningCount(): Promise<number> {
 }
 
 export type Reconciliation = {
-  id: number; wallet: string; reconciled_on: string; statement_available: string;
-  computed_outstanding: string; correction: string; adjustment_txn_id: number | null; note: string | null;
+  id: number;
+  wallet: string;
+  reconciled_on: string;
+  statement_available: string;
+  computed_outstanding: string;
+  correction: string;
+  adjustment_txn_id: number | null;
+  note: string | null;
 };
 export function getReconciliations() {
   return rows<Reconciliation>(sql`
@@ -91,5 +138,12 @@ export async function getReconciliationsPage(page: PageRequest): Promise<Paged<R
     FROM card_reconciliations r JOIN wallets w ON w.id = r.wallet_id
     ORDER BY r.reconciled_on DESC, r.id DESC
     LIMIT ${page.pageSize} OFFSET ${page.offset}`);
-  return toPaged(result.map(({ total_count, ...row }) => { void total_count; return row; }), Number(result[0]?.total_count ?? 0), page);
+  return toPaged(
+    result.map(({ total_count, ...row }) => {
+      void total_count;
+      return row;
+    }),
+    Number(result[0]?.total_count ?? 0),
+    page,
+  );
 }

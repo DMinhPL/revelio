@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+backups/
+core/db/generated/
+.gitnexus/
+.knowns/
+.agents/
+.claude/
+pnpm-lock.yaml
+next-env.d.ts

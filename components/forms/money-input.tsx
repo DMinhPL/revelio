@@ -3,7 +3,10 @@
 import clsx from 'clsx';
 import { formatMoneyTyping, formatMoneyValue } from '@/core/domain/money';
 
-type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'defaultValue' | 'value' | 'type'> & {
+type Props = Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'defaultValue' | 'value' | 'type'
+> & {
   defaultValue?: string | number | bigint | null;
 };
 
