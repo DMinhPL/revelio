@@ -8,7 +8,10 @@ import type { CardStatus, Checklist, Summary, WalletBalance } from '@/core/queri
 import type { DaySpend, GroupSpend, MonthOverview } from '@/core/queries/reports';
 import type { LedgerRow } from '@/core/queries/transactions';
 import type { BudgetVsActual } from '@/core/queries/budgets';
-import type { SubscriptionRow } from '@/core/queries/catalog';
+import type { CategoryOption, SubscriptionRow, WalletOption } from '@/core/queries/catalog';
+import { createTransaction, suggestCategory } from '@/core/actions/transactions';
+import { Dialog } from '@/components/layout/dialog';
+import { QuickAdd } from '@/screens/expenses/components/quick-add';
 import { Page } from '@/components/layout/page';
 import { Empty, PageHeader, Section } from '@/components/layout/page-header';
 import { Amount as BaseAmount, CategoryIcon, ProgressBar, TypeBadge } from '@/components/finance/amount';
@@ -25,6 +28,8 @@ type Props = {
   today: string; year: number; month: number; summary: Summary; wallets: WalletBalance[]; cards: CardStatus[];
   daily: DaySpend[]; recent: LedgerRow[]; budgets: BudgetVsActual[]; groups: GroupSpend[]; overview: MonthOverview[];
   subscriptions: SubscriptionRow[]; checklist: Checklist;
+  /** Set when ?add=1: options for the quick-add dialog. */
+  quickAdd: { wallets: WalletOption[]; categories: CategoryOption[] } | null;
 };
 
 const MoneyHiddenContext = createContext(false);
@@ -102,7 +107,14 @@ export function DashboardView(p: Props) {
     <Page className="dashboard" aside={<Aside {...p} />}>
       <MoneyHiddenContext.Provider value={moneyHidden}>
       <div className={moneyHidden ? 'dashboard__privacy dashboard__privacy--hidden' : 'dashboard__privacy'}>
-      <PageHeader title="Dashboard" subtitle={`${formatDate(p.today)} · ${MONTHS_LONG[p.month - 1]} ${p.year}`} actions={<Link href="/expenses" className="dashboard__add-link btn btn-primary">+ Add transaction</Link>} />
+      <PageHeader title="Dashboard" subtitle={`${formatDate(p.today)} · ${MONTHS_LONG[p.month - 1]} ${p.year}`} actions={<Link href="/dashboard?add=1" scroll={false} className="dashboard__add-link btn btn-primary">+ Add transaction</Link>} />
+
+      {p.quickAdd && (
+        <Dialog className="dashboard__add-dialog dialog--compact" title="Add transaction" closeHref="/dashboard" initialFocus=".quick-add__description">
+          <QuickAdd action={createTransaction} suggest={suggestCategory} wallets={p.quickAdd.wallets} categories={p.quickAdd.categories} defaultDate={p.today} layout="stacked" redirectTo="/expenses?month={month}" />
+          <p className="dashboard__add-hint mt-3 text-[12px] text-ink-2/60">Enter saves and opens Expenses · Esc closes</p>
+        </Dialog>
+      )}
 
       <div className="dashboard__privacy-control mb-4 flex justify-end">
         <Button type="button" variant="ghost" size="sm" className="dashboard__privacy-toggle" aria-pressed={moneyHidden} aria-label={moneyHidden ? 'Show money values' : 'Hide money values'} title={moneyHidden ? 'Show money values' : 'Hide money values'} onClick={() => setMoneyHidden(!moneyHidden)}>

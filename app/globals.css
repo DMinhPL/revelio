@@ -625,6 +625,49 @@ body {
   .dialog--wide .dialog__panel {
     min-height: min(640px, calc(100vh - 48px));
   }
+  /* Short forms (dashboard quick-add) size to their content. */
+  .dialog--compact .dialog__panel {
+    min-height: 0;
+  }
+  .dashboard__add-dialog {
+    width: min(640px, calc(100vw - 32px));
+  }
+
+  /* Two-option toggle (e.g. money out / in) that sits in a form grid like an input. */
+  .segmented {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgb(148 163 184 / 0.16);
+  }
+  .segmented__option {
+    height: 30px; /* + 2×3px padding = the 36px input height */
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgb(71 85 105 / 0.9);
+    transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+  }
+  .segmented__option:hover {
+    color: var(--color-heading);
+  }
+  .segmented__option:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+  .segmented__option--active {
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
+  }
+  .segmented__option--out.segmented__option--active {
+    color: var(--color-danger);
+  }
+  .segmented__option--in.segmented__option--active {
+    color: var(--color-success-text);
+  }
 
   /* ── expenses month calendar (screens/expenses/components/month-calendar.tsx) ── */
   .expenses-calendar__weekday {

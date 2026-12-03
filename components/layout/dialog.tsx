@@ -15,13 +15,24 @@ export const useCloseDialog = () => useContext(DialogContext);
  * (e.g. `?edit=12`). Esc, the ✕ button or a click on the backdrop navigate to `closeHref`.
  * Focus trapping and inertness of the page come from showModal().
  */
-export function Dialog({ title, closeHref, className, children }: { title: React.ReactNode; closeHref: string; className?: string; children: React.ReactNode }) {
+export function Dialog({ title, closeHref, className, initialFocus, children }: {
+  title: React.ReactNode;
+  closeHref: string;
+  className?: string;
+  /** CSS selector inside the dialog to focus on open (default: the browser's first focusable, the ✕). */
+  initialFocus?: string;
+  children: React.ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     const el = ref.current;
-    if (el && !el.open) el.showModal(); // no close() on unmount: that would fire onClose and navigate again
+    if (el && !el.open) {
+      el.showModal(); // no close() on unmount: that would fire onClose and navigate again
+      if (initialFocus) el.querySelector<HTMLElement>(initialFocus)?.focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus only when the dialog first opens
   }, []);
 
   const close = useCallback(() => ref.current?.close(), []);
