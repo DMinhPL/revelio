@@ -1,0 +1,10 @@
+packages:
+  - "."
+
+# pnpm 11+: dependencies allowed to run install scripts
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
+  sharp: true
+  unrs-resolver: true

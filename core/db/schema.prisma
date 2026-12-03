@@ -1,0 +1,357 @@
+// Typed mirror of core/db/sql/01_schema.sql + 05_manage.sql: the SQL files are the source of truth
+// (views, functions and triggers live only there). Edit this file by hand after a table change, then
+// run `pnpm db:generate`. Never `prisma migrate` / `db push`, and do not `db pull` over it: that would
+// undo the PascalCase model names and their @map / @@map annotations.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "./generated"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["finance"]
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  tableName String   @map("table_name")
+  rowId     String   @map("row_id")
+  action    String
+  oldData   Json?    @map("old_data")
+  newData   Json?    @map("new_data")
+  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+  changedBy String   @default(dbgenerated("CURRENT_USER")) @map("changed_by")
+
+  @@map("audit_log")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model Budget {
+  id            Int            @id @default(autoincrement())
+  year          Int            @db.SmallInt
+  month         Int?           @db.SmallInt
+  categoryId    Int?           @map("category_id") @db.SmallInt
+  groupId       Int?           @map("group_id") @db.SmallInt
+  amount        BigInt
+  note          String?
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  categoryGroup CategoryGroup? @relation(fields: [groupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("budgets")
+  @@schema("finance")
+}
+
+model CardReconciliation {
+  id                  Int          @id @default(autoincrement())
+  walletId            Int          @map("wallet_id") @db.SmallInt
+  reconciledOn        DateTime     @map("reconciled_on") @db.Date
+  statementAvailable  BigInt       @map("statement_available")
+  computedOutstanding BigInt       @map("computed_outstanding")
+  correction          BigInt
+  adjustmentTxnId     BigInt?      @map("adjustment_txn_id")
+  note                String?
+  transaction         Transaction? @relation(fields: [adjustmentTxnId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  wallet              Wallet       @relation(fields: [walletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("card_reconciliations")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Category {
+  id              Int             @id @default(autoincrement()) @db.SmallInt
+  groupId         Int             @map("group_id") @db.SmallInt
+  parentId        Int?            @map("parent_id") @db.SmallInt
+  code            String          @unique
+  name            String          @unique
+  nameVi          String?         @map("name_vi")
+  defaultType     TxnType         @default(expense) @map("default_type")
+  defaultNature   SpendingNature  @default(other) @map("default_nature")
+  defaultBehavior CostBehavior    @default(variable) @map("default_behavior")
+  color           String?
+  icon            String?
+  sortOrder       Int             @default(0) @map("sort_order") @db.SmallInt
+  archivedAt      DateTime?       @map("archived_at") @db.Timestamptz(6)
+  budgets         Budget[]
+  categoryGroup   CategoryGroup   @relation(fields: [groupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent          Category?       @relation("categoriesTocategories", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children        Category[]      @relation("categoriesTocategories")
+  categoryAliases CategoryAlias[]
+  subscriptions   Subscription[]
+  transactions    Transaction[]
+
+  @@map("categories")
+  @@schema("finance")
+}
+
+model CategoryAlias {
+  alias      String   @id @db.Citext
+  categoryId Int      @map("category_id") @db.SmallInt
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("category_aliases")
+  @@schema("finance")
+}
+
+model CategoryGroup {
+  id         Int        @id @default(autoincrement()) @db.SmallInt
+  code       String     @unique
+  name       String
+  nameVi     String     @map("name_vi")
+  flow       FlowKind   @default(expense)
+  color      String?
+  icon       String?
+  sortOrder  Int        @default(0) @map("sort_order") @db.SmallInt
+  archivedAt DateTime?  @map("archived_at") @db.Timestamptz(6)
+  budgets    Budget[]
+  categories Category[]
+
+  @@map("category_groups")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ImportBatch {
+  id             Int           @id @default(autoincrement())
+  fileName       String        @map("file_name")
+  fileSha256     String        @map("file_sha256")
+  year           Int           @db.SmallInt
+  mode           String
+  status         String        @default("preview")
+  rowsTotal      Int           @default(0) @map("rows_total")
+  rowsNew        Int           @default(0) @map("rows_new")
+  rowsUpdated    Int           @default(0) @map("rows_updated")
+  rowsSkipped    Int           @default(0) @map("rows_skipped")
+  warnings       Json          @default("[]")
+  reconciliation Json?
+  uploadedAt     DateTime      @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+  committedAt    DateTime?     @map("committed_at") @db.Timestamptz(6)
+  importRows     ImportRow[]
+  transactions   Transaction[]
+
+  @@map("import_batches")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ImportRow {
+  id           BigInt        @id @default(autoincrement())
+  batchId      Int           @map("batch_id")
+  sheetName    String        @map("sheet_name")
+  rowNumber    Int           @map("row_number")
+  raw          Json
+  status       String
+  message      String?
+  importBatch  ImportBatch   @relation(fields: [batchId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  transactions Transaction[]
+
+  @@unique([batchId, sheetName, rowNumber])
+  @@map("import_rows")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model LockedYear {
+  year     Int      @id @db.SmallInt
+  lockedAt DateTime @default(now()) @map("locked_at") @db.Timestamptz(6)
+  note     String?
+
+  @@map("locked_years")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Subscription {
+  id           Int           @id @default(autoincrement())
+  service      String
+  amount       BigInt
+  billingDay   Int           @map("billing_day") @db.SmallInt
+  walletId     Int?          @map("wallet_id") @db.SmallInt
+  categoryId   Int?          @map("category_id") @db.SmallInt
+  accountLabel String?       @map("account_label")
+  active       Boolean       @default(true)
+  startedOn    DateTime?     @map("started_on") @db.Date
+  endedOn      DateTime?     @map("ended_on") @db.Date
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  wallet       Wallet?       @relation(fields: [walletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transactions Transaction[]
+
+  @@map("subscriptions")
+  @@schema("finance")
+}
+
+model Tag {
+  id              Int              @id @default(autoincrement())
+  name            String           @unique @db.Citext
+  color           String?
+  transactionTags TransactionTag[]
+
+  @@map("tags")
+  @@schema("finance")
+}
+
+model TransactionTag {
+  transactionId BigInt      @map("transaction_id")
+  tagId         Int         @map("tag_id")
+  tag           Tag         @relation(fields: [tagId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([transactionId, tagId])
+  @@map("transaction_tags")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model Transaction {
+  id                  BigInt               @id @default(autoincrement())
+  txnDate             DateTime             @map("txn_date") @db.Date
+  seq                 Int                  @default(1) @db.SmallInt
+  description         String               @default("")
+  note                String?
+  walletId            Int                  @map("wallet_id") @db.SmallInt
+  categoryId          Int?                 @map("category_id") @db.SmallInt
+  amount              BigInt
+  txnType             TxnType              @map("txn_type")
+  nature              SpendingNature?
+  behavior            CostBehavior?
+  merchant            String?
+  transferGroupId     String?              @map("transfer_group_id") @db.Uuid
+  subscriptionId      Int?                 @map("subscription_id")
+  source              TxnSource            @default(manual)
+  importBatchId       Int?                 @map("import_batch_id")
+  importRowId         BigInt?              @map("import_row_id")
+  importKey           String?              @unique @map("import_key")
+  voidedAt            DateTime?            @map("voided_at") @db.Timestamptz(6)
+  voidReason          String?              @map("void_reason")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  cardReconciliations CardReconciliation[]
+  transactionTags     TransactionTag[]
+  category            Category?            @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  importBatch         ImportBatch?         @relation(fields: [importBatchId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  importRow           ImportRow?           @relation(fields: [importRowId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subscription        Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  wallet              Wallet               @relation(fields: [walletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([categoryId, txnDate], map: "transactions_category_date_idx", where: raw("(voided_at IS NULL)"))
+  @@index([txnDate], map: "transactions_date_idx", where: raw("(voided_at IS NULL)"))
+  @@index([transferGroupId], map: "transactions_group_idx", where: raw("(transfer_group_id IS NOT NULL)"))
+  @@index([walletId, txnDate], map: "transactions_wallet_date_idx", where: raw("(voided_at IS NULL)"))
+  @@map("transactions")
+  @@schema("finance")
+}
+
+model WalletAlias {
+  alias    String @id @db.Citext
+  walletId Int    @map("wallet_id") @db.SmallInt
+  wallet   Wallet @relation(fields: [walletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("wallet_aliases")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model WalletYearOpening {
+  walletId       Int     @map("wallet_id") @db.SmallInt
+  year           Int     @db.SmallInt
+  openingBalance BigInt  @map("opening_balance")
+  note           String?
+  wallet         Wallet  @relation(fields: [walletId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([walletId, year])
+  @@map("wallet_year_openings")
+  @@schema("finance")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Wallet {
+  id                  Int                  @id @default(autoincrement()) @db.SmallInt
+  code                String               @unique
+  name                String               @unique
+  shortName           String               @map("short_name")
+  walletType          WalletType           @map("wallet_type")
+  institution         String?
+  isSpendable         Boolean              @default(false) @map("is_spendable")
+  allowInLedger       Boolean              @default(true) @map("allow_in_ledger")
+  marketValue         BigInt?              @map("market_value")
+  marketValueOn       DateTime?            @map("market_value_on") @db.Date
+  creditLimit         BigInt?              @map("credit_limit")
+  color               String?
+  sortOrder           Int                  @default(0) @map("sort_order") @db.SmallInt
+  archivedAt          DateTime?            @map("archived_at") @db.Timestamptz(6)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  cardReconciliations CardReconciliation[]
+  subscriptions       Subscription[]
+  transactions        Transaction[]
+  walletAliases       WalletAlias[]
+  walletYearOpenings  WalletYearOpening[]
+
+  @@map("wallets")
+  @@schema("finance")
+}
+
+enum CostBehavior {
+  fixed
+  variable
+
+  @@map("cost_behavior")
+  @@schema("finance")
+}
+
+enum FlowKind {
+  expense
+  income
+  transfer
+
+  @@map("flow_kind")
+  @@schema("finance")
+}
+
+enum SpendingNature {
+  essential
+  discretionary
+  obligation
+  saving
+  other
+
+  @@map("spending_nature")
+  @@schema("finance")
+}
+
+enum TxnSource {
+  manual
+  import
+  subscription
+  system
+
+  @@map("txn_source")
+  @@schema("finance")
+}
+
+enum TxnType {
+  expense
+  income
+  transfer
+  card_payment
+  adjustment
+
+  @@map("txn_type")
+  @@schema("finance")
+}
+
+enum WalletType {
+  cash
+  bank
+  ewallet
+  savings
+  investment
+  credit_card
+
+  @@map("wallet_type")
+  @@schema("finance")
+}
